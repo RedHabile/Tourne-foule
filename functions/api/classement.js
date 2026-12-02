@@ -1,4 +1,4 @@
-import { deviceKey, handleError, json, readBoard, LEADERBOARD_API } from '../_lib/leaderboard.js';
+import { deviceKey, handleError, json, readBoard } from '../_lib/leaderboard.js';
 
 export async function onRequestGet({ request, env }) {
   try {
@@ -8,10 +8,4 @@ export async function onRequestGet({ request, env }) {
   } catch (error) {
     return handleError(error);
   }
-}
-
-export async function onRequest({ request, next }) {
-  if (new URL(request.url).pathname !== LEADERBOARD_API) return next();
-  if (request.method === 'GET') return onRequestGet({ request, env: request.env });
-  return json(405, { error: 'method_not_allowed' });
 }
