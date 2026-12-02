@@ -1,51 +1,40 @@
 # TourniFoule
 
-**TourniFoule** est un jeu web construit avec React, TypeScript et Vite. Le jeu inclut un classement partagé entre tous les joueurs qui utilisent la même adresse de site.
+Jeu web construit avec React, TypeScript et Vite. Le classement en ligne utilise **Cloudflare Pages Functions + D1** afin de pouvoir publier le jeu avec les offres gratuites de Cloudflare.
 
-## Lancer le jeu en local
-
-Node.js 22 ou plus récent est recommandé.
+## Développement local
 
 ```bash
 npm ci
+npm test
 npm run dev
 ```
 
-Le serveur de développement démarre sur `http://localhost:5173` et fournit aussi l'API du classement.
+Le serveur Node local continue de fournir l'API du classement et d'enregistrer les scores dans `.data/leaderboard.json`.
 
-## Vérifier et construire
+## Préparer le classement Cloudflare gratuit
+
+1. Créer un compte Cloudflare avec l'accord d'un parent si nécessaire.
+2. Dans **Workers & Pages**, créer une application **Pages** reliée au dépôt GitHub `RedHabile/Tourne-foule`.
+3. Choisir le framework **Vite**, la commande de build `npm run build` et le dossier de sortie `dist`.
+4. Dans **Storage & databases > D1 SQL Database**, créer une base nommée `tourne-foule-db`.
+5. Ouvrir la console SQL de cette base et exécuter le contenu de `migrations/0001_leaderboard.sql`.
+6. Dans les paramètres du projet Pages, ouvrir **Settings > Functions > D1 database bindings** et ajouter une liaison :
+   - Variable name : `DB`
+   - D1 database : `tourne-foule-db`
+7. Relancer un déploiement Pages.
+
+Les fonctions dans `functions/api` exposent automatiquement `/api/classement` et `/api/classement/me`. Le jeu conserve la même adresse d'API et n'a donc pas besoin d'un changement côté navigateur.
+
+## Vérifications
 
 ```bash
 npm test
+node --check functions/_lib/leaderboard.js
+node --check functions/api/classement.js
+node --check functions/api/classement/me.js
+npx tsc --noEmit
 npm run build
-npm start
 ```
 
-Le serveur de production écoute sur le port fourni par l'hébergeur (ou le port 3000 par défaut). Le jeu et son API doivent être servis par **le même service** afin que le classement fonctionne.
-
-## Publication sur Render
-
-Le dépôt contient un fichier `render.yaml` prêt pour Render :
-
-1. Ouvre [Render](https://render.com/) et connecte le compte GitHub qui possède ce dépôt.
-2. Choisis **New → Blueprint** puis sélectionne `RedHabile/Tourne-foule`.
-3. Vérifie la configuration proposée avant de confirmer le déploiement.
-4. Render construit le jeu, lance les tests et démarre le serveur. L'adresse publique du service devient l'adresse du jeu.
-
-Le classement utilise un disque persistant monté dans `/var/data`. Le Blueprint demande donc une instance Render payante compatible avec les disques persistants. **Ne valide aucun abonnement ni paiement sans l'accord d'un parent ou responsable légal.** Le dépôt n'active pas de service ni de paiement automatiquement.
-
-## Pourquoi pas GitHub Pages ?
-
-GitHub Pages héberge des fichiers statiques. TourniFoule a également besoin de son serveur Node.js pour `/api/classement` et de stockage persistant pour les records. Publier uniquement le dossier `dist` ferait fonctionner l'interface, mais pas le classement partagé.
-
-## Données et classement
-
-- Les records sont enregistrés dans le fichier défini par `LEADERBOARD_FILE` (par défaut `.data/leaderboard.json`).
-- En production, le Blueprint définit `LEADERBOARD_FILE=/var/data/leaderboard.json` sur le disque persistant.
-- Le pseudo, le record local et le jeton privé du profil sont conservés dans le navigateur du joueur.
-- Le classement public ne contient pas les jetons privés.
-- Le classement est un classement de confort, pas un système anti-triche : le moteur du jeu fonctionne dans le navigateur.
-
-## Vérifications automatiques
-
-GitHub Actions exécute les tests du classement, vérifie les types TypeScript et construit le jeu à chaque proposition de modification et à chaque mise à jour de `main`.
+Les quotas de l'offre gratuite Cloudflare s'appliquent. Ils peuvent évoluer et ne constituent pas une garantie de disponibilité illimitée. Ne configurez aucun moyen de paiement sans l'accord d'un parent.
