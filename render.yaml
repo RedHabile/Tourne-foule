@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: tourne-foule
+    runtime: node
+    plan: starter
+    buildCommand: npm ci && npm test && npm run build
+    startCommand: npm start
+    disk:
+      name: tourne-foule-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: LEADERBOARD_FILE
+        value: /var/data/leaderboard.json
