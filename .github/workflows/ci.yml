@@ -24,6 +24,8 @@ jobs:
         run: npm ci
       - name: Test leaderboard
         run: npm test
+      - name: Check Cloudflare Functions syntax
+        run: node --check functions/_lib/leaderboard.js && node --check functions/api/classement.js && node --check functions/api/classement/me.js
       - name: Type-check
         run: npx tsc --noEmit
       - name: Build game
