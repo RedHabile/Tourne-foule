@@ -38,8 +38,8 @@ export async function rateLimit(db, request, key) {
   for (const [label, maximum] of [[`ip:${addressKey}`, 240], [`device:${key}`, 36]]) {
     const bucket = `${label}:${minute}`;
     await db.prepare(
-      'INSERT INTO leaderboard_rate_limits (bucket, hits) VALUES (?, 1) ON CONFLICT(bucket) DO UPDATE SET hits = hits + 1'
-    ).bind(bucket).run();
+      'INSERT INTO leaderboard_rate_limits (bucket, hits, minute_bucket) VALUES (?, 1, ?) ON CONFLICT(bucket) DO UPDATE SET hits = hits + 1'
+    ).bind(bucket, minute).run();
     const row = await db.prepare('SELECT hits FROM leaderboard_rate_limits WHERE bucket = ?').bind(bucket).first();
     if (row && row.hits > maximum) throw new ApiError(429, 'slow_down');
   }
