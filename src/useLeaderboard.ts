@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   LEADERBOARD_API, MAX_RANKED_SCORE, isLeaderboardMode, isNickname, isProfileToken, normalizeNickname,
 } from '../shared/leaderboard.mjs';
+import { SUPABASE_FUNCTION_URL, SUPABASE_PUBLISHABLE_KEY } from './supabaseConfig';
 import type { Game } from './game/engine';
 import type { RunMode } from './game/runModes';
 
@@ -12,6 +13,16 @@ type Profile = Score & { name: string; token: string; remove: boolean };
 export type RankedPlayer = Score & { name: string; id: string; rank: number };
 export type RankingBoard = { entries: RankedPlayer[]; own: RankedPlayer | null; total: number };
 type SyncStatus = 'idle' | 'sending' | 'sent' | 'failed';
+
+const useLocalLeaderboard = import.meta.env.DEV;
+
+function requestHeaders(token: string, json = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (!useLocalLeaderboard) headers.apikey = SUPABASE_PUBLISHABLE_KEY;
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (json) headers['Content-Type'] = 'application/json';
+  return headers;
+}
 
 function readProfile(): Profile {
   try {
@@ -34,9 +45,10 @@ function newToken() {
 }
 
 export async function readLeaderboard(token: string): Promise<RankingBoard> {
-  const response = await fetch(LEADERBOARD_API, {
+  const endpoint = useLocalLeaderboard ? LEADERBOARD_API : SUPABASE_FUNCTION_URL;
+  const response = await fetch(endpoint, {
     cache: 'no-store', signal: AbortSignal.timeout(8000),
-    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    headers: requestHeaders(token),
   });
   if (!response.ok) throw new Error('Leaderboard unavailable');
   const data: RankingBoard = await response.json();
@@ -86,10 +98,17 @@ export function useLeaderboard(game: Game) {
     inFlight.current = true;
     setStatus('sending');
     try {
-      const response = await fetch(`${LEADERBOARD_API}/me`, {
-        method: p.name ? 'PUT' : 'DELETE',
-        headers: { Authorization: `Bearer ${p.token}`, 'Content-Type': 'application/json' },
-        body: p.name ? JSON.stringify({ name: p.name, mode: p.mode, score: p.score }) : undefined,
+      const endpoint = useLocalLeaderboard ? `${LEADERBOARD_API}/me` : SUPABASE_FUNCTION_URL;
+      const method = useLocalLeaderboard ? (p.name ? 'PUT' : 'DELETE') : 'POST';
+      const body = useLocalLeaderboard
+        ? (p.name ? JSON.stringify({ name: p.name, mode: p.mode, score: p.score }) : undefined)
+        : JSON.stringify(p.name
+          ? { action: 'submit', name: p.name, mode: p.mode, score: p.score }
+          : { action: 'delete' });
+      const response = await fetch(endpoint, {
+        method,
+        headers: requestHeaders(p.token, true),
+        body,
         signal: AbortSignal.timeout(8000),
         keepalive: true,
       });
@@ -117,7 +136,7 @@ export function useLeaderboard(game: Game) {
 
   const saveName = useCallback((value: string, syncImmediately = true) => {
     const name = normalizeNickname(value);
-    if (name && !isNickname(name)) return 'Entre un pseudo de 2 \u00e0 20 caract\u00e8res (lettres ou chiffres, avec espaces, tirets ou points).';
+    if (name && !isNickname(name)) return 'Entre un pseudo de 2 à 20 caractères (lettres ou chiffres, avec espaces, tirets ou points).';
     const p = checkpoint();
     if (p.name === name) {
       if (syncImmediately && name) void sync();
