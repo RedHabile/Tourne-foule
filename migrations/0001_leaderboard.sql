@@ -13,7 +13,8 @@ CREATE INDEX IF NOT EXISTS leaderboard_score_order
 CREATE TABLE IF NOT EXISTS leaderboard_rate_limits (
   bucket TEXT PRIMARY KEY,
   hits INTEGER NOT NULL,
-  minute_bucket INTEGER GENERATED ALWAYS AS (
-    CAST(substr(bucket, instr(bucket, ':', 1, 0) + 1) AS INTEGER)
-  ) VIRTUAL
+  minute_bucket INTEGER NOT NULL
 );
+
+CREATE INDEX IF NOT EXISTS leaderboard_rate_limits_minute
+  ON leaderboard_rate_limits (minute_bucket);
