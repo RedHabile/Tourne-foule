@@ -58,7 +58,7 @@ export async function readLeaderboard(token: string): Promise<RankingBoard> {
   return data;
 }
 
-export function useLeaderboard(game: Game) {
+export function useLeaderboard(game: Game, accessToken: string | null) {
   const [profile, setProfile] = useState(readProfile);
   const [profilePersistent, setProfilePersistent] = useState(true);
   const [status, setStatus] = useState<SyncStatus>('idle');
@@ -94,7 +94,7 @@ export function useLeaderboard(game: Game) {
 
   const sync = useCallback(async () => {
     const p = checkpoint();
-    if (!p.token || (p.name ? p.score < 1 : !p.remove) || inFlight.current) return;
+    if (!accessToken || !p.token || (p.name ? p.score < 1 : !p.remove) || inFlight.current) return;
     const signature = JSON.stringify([p.token, p.name, p.score, p.mode, p.remove]);
     if (signature === sent.current) return;
     inFlight.current = true;
@@ -109,7 +109,7 @@ export function useLeaderboard(game: Game) {
           : { action: 'delete' });
       const response = await fetch(endpoint, {
         method,
-        headers: requestHeaders(p.token, true),
+        headers: { ...requestHeaders('', true), Authorization: `Bearer ${accessToken}`, 'x-device-token': p.token },
         body,
         signal: AbortSignal.timeout(8000),
         keepalive: true,
@@ -134,22 +134,22 @@ export function useLeaderboard(game: Game) {
     } finally {
       inFlight.current = false;
     }
-  }, [checkpoint, store]);
+  }, [checkpoint, store, accessToken]);
 
   const saveName = useCallback((value: string, syncImmediately = true) => {
     const name = normalizeNickname(value);
     if (name && !isNickname(name)) return 'Entre un pseudo de 2 à 20 caractères (lettres ou chiffres, avec espaces, tirets ou points).';
     const p = checkpoint();
     if (p.name === name) {
-      if (syncImmediately && name) void sync();
+      if (syncImmediately && name && accessToken) void sync();
       return null;
     }
     const token = p.token || readProfile().token || (name ? newToken() : '');
     store({ ...p, token, name, remove: !name && !!p.token });
     setStatus('idle');
-    if (syncImmediately) void sync();
+    if (syncImmediately && accessToken) void sync();
     return null;
-  }, [checkpoint, store, sync]);
+  }, [checkpoint, store, sync, accessToken]);
 
   useEffect(() => {
     let alive = true;
@@ -190,7 +190,7 @@ export function useLeaderboard(game: Game) {
     };
     const watchGame = game.subscribe(() => {
       observe();
-      if (current.current.name && current.current.score === 0 && best.current.score > 0) refresh();
+      if (accessToken && current.current.name && current.current.score === 0 && best.current.score > 0) refresh();
     });
     const onHide = () => { checkpoint(); };
     const timer = window.setInterval(refresh, 5000);
@@ -205,9 +205,29 @@ export function useLeaderboard(game: Game) {
       window.removeEventListener('pagehide', onHide);
       window.removeEventListener('storage', onStorage);
     };
-  }, [game, observe, checkpoint, sync]);
+  }, [game, observe, checkpoint, sync, accessToken]);
 
-  return { profile, profilePersistent, saveName, status, sync, revision };
+  const adminReset = useCallback(async () => {
+    if (!accessToken) throw new Error('Connecte-toi pour effectuer cette action.');
+    const response = await fetch(SUPABASE_FUNCTION_URL, {
+      method: 'POST',
+      headers: { ...requestHeaders('', true), Authorization: `Bearer ${accessToken}` },
+      body: JSON.stringify({ action: 'admin_reset' }),
+      signal: AbortSignal.timeout(12000),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error === 'admin_only' ? 'Action réservée au compte administrateur.' : 'Réinitialisation impossible.');
+    best.current = { score: 0, mode: 'classic' };
+    sent.current = '';
+    const latest = current.current;
+    const reset = { ...latest, score: 0, mode: 'classic' as RunMode };
+    current.current = reset;
+    setProfile(reset);
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(reset)); } catch { setProfilePersistent(false); }
+    return true;
+  }, [accessToken]);
+
+  return { profile, profilePersistent, saveName, status, sync, revision, adminReset };
 }
 
 export type Leaderboard = ReturnType<typeof useLeaderboard>;
