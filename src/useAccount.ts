@@ -62,7 +62,7 @@ export function useAccount() {
   const signUp = useCallback(async (email: string, password: string) => {
     setBusy(true); setMessage('');
     try {
-      const data = await authRequest('signup', { email: email.trim().toLowerCase(), password });
+      const data = await authRequest('signup?redirect_to=https%3A%2F%2Fredhabile.github.io%2FTourne-foule%2F', { email: email.trim().toLowerCase(), password });
       if (data.access_token && data.refresh_token && data.user) {
         store({ ...data, expires_at: Math.floor(Date.now() / 1000) + Number(data.expires_in || 3600) });
         setMessage('Compte créé et connecté.');
