@@ -60,6 +60,7 @@ export function LeaderboardDialog({ game, leaderboard, onClose }: { game: Game; 
 
   const own = board?.own;
   const local = Math.max(game.rankedScore, profile.score, own?.score ?? 0);
+  const durationMultiplier = 1 + Math.min(1, Math.max(0, game.state.stats.playTime) / 7200);
 
   return (
     <dialog
@@ -74,7 +75,7 @@ export function LeaderboardDialog({ game, leaderboard, onClose }: { game: Game; 
           <div>
             <p className="rr-rank-kicker">TourniFoule / Registre des entr&eacute;es</p>
             <h2 id="rr-ranking-title" className="font-serif-d">Classement des joueurs</h2>
-            <p>Le score combine les personnes admises et le temps de jeu : jusqu’à ×2 après 2 heures.</p>
+            <p>Le score combine les admissions et le temps de jeu. Ton multiplicateur actuel : <strong>×{durationMultiplier.toFixed(2).replace('.', ',')}</strong> (maximum ×2 après 2 h).</p>
           </div>
           <button autoFocus type="button" className="icon-btn shrink-0" aria-label="Fermer le classement" onClick={onClose}>
             <IconClose size={17} />
