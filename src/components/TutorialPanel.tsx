@@ -1,4 +1,3 @@
-import { useEffect, useRef } from 'react';
 import { fmtMoney } from '../game/constants';
 import type { Game } from '../game/engine';
 import { IconCheck, IconRotate, IconTicket } from './icons';
@@ -30,7 +29,11 @@ export function TutorialPanel({ game }: { game: Game }) {
         <h2 className="font-serif-d">{lesson.title}</h2>
         <p>{step === 'upgrade' && ticketMax ? 'Les droits d’entrée sont au maximum. Achète une autre amélioration ou termine le tutoriel.' : lesson.description}</p>
       </div>
-      {(step === 'turn' || step === 'admit' || (step === 'upgrade' && !ticketMax && !canBuy)) && <HoldTurn game={game} />}
+      {(step === 'turn' || step === 'admit' || (step === 'upgrade' && !ticketMax && !canBuy)) && (
+        <div className="rr-station-action rr-tutorial-button gap-2" role="note">
+          <IconRotate size={15} /> Fais le mouvement circulaire du portique avec ta souris ou ton doigt.
+        </div>
+      )}
       {step === 'upgrade' && !ticketMax && (
         <div className="rr-tutorial-action">
           <button type="button" className="rr-station-action gap-1.5" disabled={!canBuy} onClick={() => game.buy('fees')}>
@@ -48,39 +51,3 @@ export function TutorialPanel({ game }: { game: Game }) {
   );
 }
 
-function HoldTurn({ game }: { game: Game }) {
-  const holding = useRef(false);
-  const press = () => {
-    if (!game.active || holding.current) return;
-    holding.current = true;
-    game.audio.unlock();
-    game.keyDown('ArrowRight');
-  };
-  const release = () => {
-    if (!holding.current) return;
-    holding.current = false;
-    game.keyUp('ArrowRight');
-  };
-  useEffect(() => () => {
-    if (holding.current) game.keyUp('ArrowRight');
-  }, [game]);
-  return (
-    <button
-      type="button"
-      className="rr-station-action rr-tutorial-button gap-2 touch-none select-none"
-      onPointerDown={(e) => {
-        if (e.button !== 0) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        press();
-      }}
-      onPointerUp={release}
-      onPointerCancel={release}
-      onLostPointerCapture={release}
-      onBlur={release}
-      onKeyDown={(e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); press(); } }}
-      onKeyUp={(e) => { if (e.key === ' ' || e.key === 'Enter') release(); }}
-    >
-      <IconRotate size={15} /> Maintenir pour tourner
-    </button>
-  );
-}
