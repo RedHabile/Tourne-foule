@@ -50,7 +50,7 @@ export async function readLeaderboard(token: string): Promise<RankingBoard> {
   const endpoint = useLocalLeaderboard ? LEADERBOARD_API : SUPABASE_FUNCTION_URL;
   const response = await fetch(endpoint, {
     cache: 'no-store', signal: AbortSignal.timeout(8000),
-    headers: requestHeaders(token),
+    headers: useLocalLeaderboard ? requestHeaders(token) : { apikey: SUPABASE_PUBLISHABLE_KEY, ...(token ? { 'x-device-token': token } : {}) },
   });
   if (!response.ok) throw new Error('Leaderboard unavailable');
   const data: RankingBoard = await response.json();
