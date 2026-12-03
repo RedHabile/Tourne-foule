@@ -211,7 +211,7 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking }: MenuAct
                 {confirmRestart ? (
                   <>
                     <span className="text-[11px] opacity-75">Recommencer ?</span>
-                    <button type="button" className="btn-danger rounded-lg px-3 py-2 text-[12px] font-semibold" onClick={() => { game.hardReset(); setConfirmRestart(false); }}>Confirmer</button>
+                    <button type="button" className="btn-danger rounded-lg px-3 py-2 text-[12px] font-semibold" onClick={() => { game.returnToMenu(); setConfirmRestart(false); }}>Confirmer</button>
                     <button type="button" className="btn-ghost rounded-lg px-3 py-2 text-[12px]" onClick={() => setConfirmRestart(false)}>Annuler</button>
                   </>
                 ) : (
