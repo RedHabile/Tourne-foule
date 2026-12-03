@@ -14,6 +14,7 @@ const ICONS: Record<string, ComponentType<{ size?: number }>> = {
   doorSize: IconExpand,
   blades: IconBlades,
   groups: IconUsers,
+  maintenance: IconGear,
   portals: IconDoor,
   exit: IconExit,
 };
