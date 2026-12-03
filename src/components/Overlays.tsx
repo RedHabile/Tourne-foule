@@ -146,6 +146,7 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking, account }
   const [nickname, setNickname] = useState(leaderboard.profile.name);
   const [nameError, setNameError] = useState('');
   const [confirmRestart, setConfirmRestart] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
   const cleanName = normalizeNickname(nickname);
   const canPlay = isNickname(cleanName);
   const nameSaved = canPlay && cleanName === leaderboard.profile.name;
@@ -161,13 +162,12 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking, account }
   }, [help]);
   return (
     <>
-      <main className="rr-intro absolute inset-0 z-20" inert={help}>
+      <main className="rr-intro absolute inset-0 z-20" inert={help || accountOpen}>
         <div className="rr-intro-copy">
           <p className="rr-intro-label"><IconDoor size={19} /> Place des Halles</p>
           <h1 className="font-serif-d">{WORDMARK[0]}<span className="rr-wordmark-accent">{WORDMARK[1]}</span></h1>
           <p className="rr-intro-description">Fais tourner la porte, fais entrer la foule et agrandis ton magasin.</p>
           <RunSetup game={game} />
-          <AccountAccess account={account} />
           <form onSubmit={(event) => {
             event.preventDefault();
             if (!account.session) {
@@ -233,11 +233,19 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking, account }
             </div>
           </form>
         </div>
+        <button type="button" className="absolute right-4 top-4 z-30 btn-ghost rounded-lg px-3 py-2 text-[12px] font-semibold" onClick={() => setAccountOpen(true)}>{account.session ? "Mon compte" : "Se connecter"}</button>
         <footer className="rr-intro-footer">
           <span>Hommage web non officiel</span>
+          <span className="text-[10px] opacity-60">{!account.session ? 'Pour enregistrer tes scores, tu dois te connecter.' : `Connecté : ${account.session.user.email}`}</span>
           {account.isAdmin && <AdminRecordsReset leaderboard={leaderboard} onOpenAdmin={() => { game.setAdminUnlocked(true); onOpenAdmin(); }} />}
         </footer>
       </main>
+      {accountOpen && (
+        <Shell onClose={() => setAccountOpen(false)}>
+          <h2 className="font-serif-d font-bold text-[24px] mb-3">Mon compte</h2>
+          <AccountAccess account={account} />
+        </Shell>
+      )}
       {help && (
         <Shell onClose={() => setHelp(false)}>
           <h2 className="font-serif-d font-bold text-[24px]">Commandes et réglages</h2>
@@ -282,28 +290,30 @@ function AccountAccess({ account }: { account: Account }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   return (
-    <section className="rr-player-field mb-3 rounded-lg border border-[rgba(var(--ink-rgb),0.2)] p-3">
+    <div className="grid gap-3">
       {account.session ? (
         <>
-          <div className="text-[12px] font-semibold">Connecté : {account.session.user.email}</div>
-          {account.isAdmin && <div className="text-[11px] mt-1">Compte administrateur</div>}
-          <button type="button" className="rr-text-button mt-1" onClick={account.signOut}>Se déconnecter</button>
+          <p className="text-[13px]">Connecté avec <strong>{account.session.user.email}</strong>.</p>
+          {account.isAdmin && <p className="text-[11px] opacity-70">Compte administrateur</p>}
+          <button type="button" className="btn-ghost rounded-lg px-4 py-2 text-[13px]" onClick={account.signOut}>Se déconnecter</button>
         </>
       ) : (
         <>
-          <div className="font-semibold text-[13px] mb-2">Compte obligatoire pour enregistrer les scores</div>
-          <label className="block text-[11px] mb-1" htmlFor="rr-account-email">Adresse e-mail</label>
-          <input id="rr-account-email" type="email" autoComplete="email" className="rr-nickname-input mb-2" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nom@exemple.com" />
-          <label className="block text-[11px] mb-1" htmlFor="rr-account-password">Mot de passe (8 caractères minimum)</label>
-          <input id="rr-account-password" type="password" minLength={8} autoComplete="current-password" className="rr-nickname-input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" />
-          <div className="flex flex-wrap gap-2 mt-2">
+          <label className="grid gap-1 text-[12px]">Adresse e-mail
+            <input type="email" autoComplete="email" className="rr-nickname-input" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nom@exemple.com" />
+          </label>
+          <label className="grid gap-1 text-[12px]">Mot de passe
+            <input type="password" minLength={8} autoComplete="current-password" className="rr-nickname-input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="8 caractères minimum" />
+          </label>
+          <div className="flex flex-wrap gap-2">
             <button type="button" disabled={account.busy || !email.trim() || password.length < 8} className="btn-primary rounded-md px-3 py-2 text-[12px] font-semibold" onClick={() => void account.signIn(email, password)}>Se connecter</button>
-            <button type="button" disabled={account.busy || !email.trim() || password.length < 8} className="btn-ghost rounded-md px-3 py-2 text-[12px]" onClick={() => void account.signUp(email, password)}>Créer un compte</button>
+            <button type="button" disabled={account.busy || !email.trim() || password.length < 8} className="btn-ghost rounded-md px-3 py-2 text-[12px]" onClick={() => void account.signUp(email, password)}>S'inscrire</button>
           </div>
-          {account.message && <p role="status" className="rr-player-hint mt-2">{account.message}</p>}
+          <p className="text-[11px] opacity-70">La connexion est nécessaire uniquement pour enregistrer tes scores.</p>
+          {account.message && <p role="status" className="rr-player-hint">{account.message}</p>}
         </>
       )}
-    </section>
+    </div>
   );
 }
 
