@@ -161,7 +161,7 @@ export function useLeaderboard(game: Game) {
         const version = Number(rows[0]?.reset_version);
         if (!Number.isSafeInteger(version)) return;
         const previous = Number(localStorage.getItem(CONTROL_KEY));
-        if (Number.isSafeInteger(previous) && previous > 0 && version !== previous) {
+        if ((Number.isSafeInteger(previous) && previous > 0 && version !== previous) || (!Number.isSafeInteger(previous) && version > 1 && game.state.started)) {
           game.returnToMenu();
           best.current = { score: 0, mode: 'classic' };
           sent.current = '';
