@@ -1252,6 +1252,33 @@ function drawCanopy(ctx: CanvasRenderingContext2D, c: Cam, g: Game, gate: Portal
     ctx.lineTo(sxp(c, Math.cos(a) * R * 0.8, yP + Math.sin(a) * R * 0.8), syp(c, Math.cos(a) * R * 0.8, yP + Math.sin(a) * R * 0.8, H + T));
   }
   ctx.stroke();
+  // Ventilation grilles and a raised service spine make the canopy read as a real turnstile roof.
+  for (let side = -1; side <= 1; side += 2) {
+    const vx = side * R * 0.58;
+    const vy = yP - R * 0.48;
+    const ventW = Math.max(0.34, R * 0.16);
+    const ventD = Math.max(0.48, R * 0.2);
+    isoBox(ctx, c, vx - ventW, vx + ventW, vy - ventD, vy + ventD, H + T + 0.015, H + T + 0.13, inkA(c, 0.12), inkA(c, 0.72), c.paper, inkA(c, 0.8), 0.8);
+    for (let slat = -1; slat <= 1; slat++) {
+      const yy = vy + slat * ventD * 0.48;
+      ctx.strokeStyle = inkA(c, 0.62);
+      ctx.lineWidth = Math.max(0.6, c.S * 0.018);
+      ctx.beginPath();
+      ctx.moveTo(sxp(c, vx - ventW * 0.72, yy), syp(c, vx - ventW * 0.72, yy, H + T + 0.14));
+      ctx.lineTo(sxp(c, vx + ventW * 0.72, yy), syp(c, vx + ventW * 0.72, yy, H + T + 0.14));
+      ctx.stroke();
+    }
+  }
+  // slim luminous-looking guide strips around the roof edge
+  ctx.strokeStyle = inkA(c, 0.42);
+  ctx.lineWidth = Math.max(1, c.S * 0.035);
+  for (const a of [0.18, 0.42, 0.66, 0.9, 1.14, 1.38, 1.62, 1.86, 2.1, 2.34, 2.58, 2.82]) {
+    const x = Math.cos(a) * R * 0.96;
+    const y = yP + Math.sin(a) * R * 0.96;
+    ctx.beginPath();
+    ctx.arc(sxp(c, x, y), syp(c, x, y, H + T + 0.025), Math.max(1, c.S * 0.035), 0, TAU);
+    ctx.stroke();
+  }
   // number plate on the front rim
   const px = sxp(c, R * 0.74, yP + R * 0.5);
   const py = syp(c, R * 0.74, yP + R * 0.5, H + T + 0.06);
