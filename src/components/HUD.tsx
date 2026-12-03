@@ -130,17 +130,23 @@ function IconButton({ label, onClick, children, badge, className }: { label: str
 }
 
 function SpeedGauge({ game }: { game: Game }) {
-  const frac = clamp(Math.abs(game.omega) / game.handCap, 0, 1);
-  const t = clamp(game.flingOmega / game.handCap, 0.05, 1);
-  const over = Math.abs(game.omega) > game.flingOmega;
+  // Show the linear speed at the outer edge of the largest installed turnstile.
+  // omega is in rad/s and radius in metres, so multiply by 3.6 for km/h.
+  const radius = game.maxPortalRadius;
+  const speedKmh = Math.abs(game.omega) * radius * 3.6;
+  const limitKmh = game.flingOmega * radius * 3.6;
+  const maxKmh = game.handCap * radius * 3.6;
+  const frac = clamp(speedKmh / Math.max(0.01, maxKmh), 0, 1);
+  const t = clamp(limitKmh / Math.max(0.01, maxKmh), 0.05, 1);
+  const over = speedKmh > limitKmh;
   return (
-    <div className="hidden lg:flex flex-col items-center w-[104px]" title="Vitesse de la porte et seuil d'éjection">
+    <div className="hidden lg:flex flex-col items-center w-[104px]" title="Vitesse périphérique du portique et seuil d'éjection">
       <div className={cn('text-[10px] uppercase tracking-[0.12em]', over ? 'font-bold' : 'opacity-70')}>{over ? 'Trop vite !' : 'Vitesse'}</div>
       <div className="relative w-full h-[6px] rounded bg-[rgba(var(--ink-rgb),0.15)] mt-1">
         <div className={cn('h-full rounded transition-[width] duration-100', over && 'stripes')} style={{ width: `${(frac * 100).toFixed(0)}%`, background: over ? undefined : 'var(--ink)' }} />
         <div className="absolute -top-[3px] h-[12px] w-[2px] bg-[var(--ink)]" style={{ left: `${(t * 100).toFixed(0)}%` }} />
       </div>
-      <div className="text-[10px] opacity-60 mt-0.5 tabular">{Math.abs(game.omega).toFixed(1).replace('.', ',')} rad/s</div>
+      <div className="text-[10px] opacity-60 mt-0.5 tabular">{speedKmh.toFixed(1).replace('.', ',')} km/h</div>
     </div>
   );
 }
