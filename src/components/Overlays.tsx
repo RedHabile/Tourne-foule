@@ -6,21 +6,22 @@ import { CONTRACTS, CROWD_OPTIONS, LEVEL_ENERGY, PERKS, STAGES, STAGE_MULT, fmtF
 import { cn } from '../utils/cn';
 import { IconCheck, IconClose, IconDoor, IconMouse, IconPlay, IconRefresh, IconRestart, IconRotate, IconTrophy, IconWarning, IconZap } from './icons';
 import type { Leaderboard } from '../useLeaderboard';
+import type { Account } from '../useAccount';
 import { AdminUnlockButton } from './AdminPanel';
 import { RunSetup } from './RunSetup';
 import { MAX_PORTALS, PORTAL_BUILD_LEVELS, PORTAL_NAMES } from '../game/portals';
 
 type Tab = 'perks' | 'reopen';
 
-type MenuActions = { onOpenAdmin: () => void; onOpenRanking: () => void };
+type MenuActions = { onOpenAdmin: () => void; onOpenRanking: () => void; account: Account };
 
-export function Overlays({ game, leaderboard, reopenTab, onOpenAdmin, onOpenRanking }: MenuActions & { game: Game; leaderboard: Leaderboard; reopenTab: Tab }) {
+export function Overlays({ game, leaderboard, reopenTab, onOpenAdmin, onOpenRanking, account }: MenuActions & { game: Game; leaderboard: Leaderboard; reopenTab: Tab }) {
   const s = game.state;
   return (
     <>
       <Toasts game={game} />
-      {!s.started && <StartOverlay game={game} leaderboard={leaderboard} onOpenAdmin={onOpenAdmin} onOpenRanking={onOpenRanking} />}
-      {s.started && game.paused && game.uiDialog === null && <PauseOverlay game={game} onOpenAdmin={onOpenAdmin} onOpenRanking={onOpenRanking} />}
+      {!s.started && <StartOverlay game={game} leaderboard={leaderboard} account={account} onOpenAdmin={onOpenAdmin} onOpenRanking={onOpenRanking} />}
+      {s.started && game.paused && game.uiDialog === null && <PauseOverlay game={game} account={account} onOpenAdmin={onOpenAdmin} onOpenRanking={onOpenRanking} />}
       {game.uiDialog === 'reopen' && <ReopenDialog game={game} initialTab={reopenTab} />}
       {game.uiDialog === 'levels' && <LevelsDialog game={game} />}
       {game.uiDialog === 'ending' && <EndingDialog game={game} onOpenRanking={onOpenRanking} />}
@@ -140,7 +141,7 @@ function SettingsBlock({ game }: { game: Game }) {
   );
 }
 
-function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking }: MenuActions & { game: Game; leaderboard: Leaderboard }) {
+function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking, account }: MenuActions & { game: Game; leaderboard: Leaderboard }) {
   const [help, setHelp] = useState(false);
   const [nickname, setNickname] = useState(leaderboard.profile.name);
   const [nameError, setNameError] = useState('');
@@ -166,8 +167,13 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking }: MenuAct
           <h1 className="font-serif-d">{WORDMARK[0]}<span className="rr-wordmark-accent">{WORDMARK[1]}</span></h1>
           <p className="rr-intro-description">Fais tourner la porte, fais entrer la foule et agrandis ton magasin.</p>
           <RunSetup game={game} />
+          <AccountAccess account={account} />
           <form onSubmit={(event) => {
             event.preventDefault();
+            if (!account.session) {
+              setNameError('Connecte-toi ou crée un compte avant de jouer.');
+              return;
+            }
             if (!canPlay) {
               setNameError('Saisis un pseudo valide pour jouer.');
               return;
@@ -204,7 +210,7 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking }: MenuAct
               </p>
             </div>
             <div className="rr-intro-actions">
-              <button type="submit" disabled={!canPlay} className="btn-primary rr-start-button inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 font-semibold">
+              <button type="submit" disabled={!canPlay || !account.session} className="btn-primary rr-start-button inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 font-semibold">
                 Jouer <IconPlay size={16} />
               </button>
               <div className="flex items-center gap-2">
@@ -229,7 +235,7 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking }: MenuAct
         </div>
         <footer className="rr-intro-footer">
           <span>Hommage web non officiel</span>
-          <button type="button" className="rr-text-button" onClick={() => { game.setAdminUnlocked(true); onOpenAdmin(); }}>Panneau admin</button>
+          {account.isAdmin && <button type="button" className="rr-text-button" onClick={() => { game.setAdminUnlocked(true); onOpenAdmin(); }}>Panneau admin</button>}
         </footer>
       </main>
       {help && (
@@ -247,7 +253,37 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking }: MenuAct
   );
 }
 
-function PauseOverlay({ game, onOpenAdmin, onOpenRanking }: MenuActions & { game: Game }) {
+
+function AccountAccess({ account }: { account: Account }) {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  return (
+    <section className="rr-player-field mb-3 rounded-lg border border-[rgba(var(--ink-rgb),0.2)] p-3">
+      {account.session ? (
+        <>
+          <div className="text-[12px] font-semibold">Connecté : {account.session.user.email}</div>
+          {account.isAdmin && <div className="text-[11px] mt-1">Compte administrateur</div>}
+          <button type="button" className="rr-text-button mt-1" onClick={account.signOut}>Se déconnecter</button>
+        </>
+      ) : (
+        <>
+          <div className="font-semibold text-[13px] mb-2">Compte obligatoire pour enregistrer les scores</div>
+          <label className="block text-[11px] mb-1" htmlFor="rr-account-email">Adresse e-mail</label>
+          <input id="rr-account-email" type="email" autoComplete="email" className="rr-nickname-input mb-2" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="nom@exemple.com" />
+          <label className="block text-[11px] mb-1" htmlFor="rr-account-password">Mot de passe (8 caractères minimum)</label>
+          <input id="rr-account-password" type="password" minLength={8} autoComplete="current-password" className="rr-nickname-input" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Mot de passe" />
+          <div className="flex flex-wrap gap-2 mt-2">
+            <button type="button" disabled={account.busy || !email.trim() || password.length < 8} className="btn-primary rounded-md px-3 py-2 text-[12px] font-semibold" onClick={() => void account.signIn(email, password)}>Se connecter</button>
+            <button type="button" disabled={account.busy || !email.trim() || password.length < 8} className="btn-ghost rounded-md px-3 py-2 text-[12px]" onClick={() => void account.signUp(email, password)}>Créer un compte</button>
+          </div>
+          {account.message && <p role="status" className="rr-player-hint mt-2">{account.message}</p>}
+        </>
+      )}
+    </section>
+  );
+}
+
+function PauseOverlay({ game, onOpenAdmin, onOpenRanking, account }: MenuActions & { game: Game }) {
   return (
     <Shell onClose={() => game.setPaused(false)}>
       <h2 className="font-serif-d font-bold text-[28px] leading-none">Pause</h2>
@@ -282,7 +318,7 @@ function PauseOverlay({ game, onOpenAdmin, onOpenRanking }: MenuActions & { game
           <IconPlay size={16} /> Reprendre
         </button>
       </div>
-      <AdminUnlockButton game={game} onOpen={onOpenAdmin} />
+      {account.isAdmin && <AdminUnlockButton game={game} onOpen={onOpenAdmin} />}
     </Shell>
   );
 }
