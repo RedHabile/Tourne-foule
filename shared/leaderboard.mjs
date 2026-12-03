@@ -1,6 +1,7 @@
 export const LEADERBOARD_API = '/api/classement';
 export const MAX_NICKNAME_LENGTH = 20;
-export const MAX_RANKED_SCORE = 8_200_000_000;
+// Stay within JavaScript's exact integer range while allowing long/high-multiplier runs.
+export const MAX_RANKED_SCORE = Number.MAX_SAFE_INTEGER;
 
 const NICKNAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} .-]{0,18}[\p{L}\p{N}.-]$/u;
 const PROFILE_TOKEN_PATTERN = /^[a-f0-9]{64}$/i;
