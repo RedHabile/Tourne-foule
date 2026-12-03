@@ -34,10 +34,15 @@ export function plazaProps(ctx: CanvasRenderingContext2D, c: Cam, g: Game): Prop
   const t = g.reducedMotion ? 0 : g.time;
   const { x, y, r, cafeX, cafeY } = plaza(g);
   const objects: Prop[] = [];
-  const prop = (xx: number, yy: number, draw: () => void, back = false) => {
+  const prop = (xx: number, yy: number, draw: () => void, forceBack = false) => {
     const sx = sxp(c, xx, yy), sy = syp(c, xx, yy, 0);
     if (sx < -c.S * 4 || sx > c.W + c.S * 4 || sy < -c.S * 3 || sy > c.H + c.S * 4) return;
-    objects.push({ d: xx + yy, back, draw });
+
+    // In this isometric camera, smaller x+y is farther away.
+    // Anything whose ground anchor is behind the shop's rear edge must
+    // be painted before the shop, not over its walls or roof.
+    const behindBuilding = forceBack || yy < -g.W;
+    objects.push({ d: xx + yy, back: behindBuilding, draw });
   };
 
   prop(x, y, () => drawFountain(ctx, c, colors, x, y, r, t));
@@ -58,7 +63,7 @@ export function plazaProps(ctx: CanvasRenderingContext2D, c: Cam, g: Game): Prop
   return objects;
 }
 
-/** Props behind the shop are painted before its walls, so the building occludes them. */
+/** Rear props (including the café and terrace) are painted before the shop walls. */
 export function drawFarPlazaProps(ctx: CanvasRenderingContext2D, c: Cam, g: Game) {
   const far = plazaProps(ctx, c, g).filter((item) => item.back).sort((a, b) => a.d - b.d);
   for (const item of far) item.draw();
