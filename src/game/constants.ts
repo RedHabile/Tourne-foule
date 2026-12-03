@@ -76,7 +76,7 @@ export const UPGRADES: UpgradeDef[] = [
     effect: (l) => `Rayon +${l * 12} % · ${2 + l} places de base`,
     base: 180,
     growth: 2.7,
-    max: 100,
+    max: 8,
     key: '5',
   },
   {
