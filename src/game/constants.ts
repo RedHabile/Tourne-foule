@@ -76,7 +76,7 @@ export const UPGRADES: UpgradeDef[] = [
     effect: (l) => `Rayon +${l * 12} % · ${2 + l} places de base`,
     base: 180,
     growth: 2.7,
-    max: 8,
+    max: 100,
     key: '5',
   },
   {
@@ -314,7 +314,7 @@ export interface StageDef {
   H: number;
 }
 
-/** 14 échelons : la boutique devient un quartier, puis toute la ville. */
+/** Les 14 premiers échelons racontent l'expansion, puis la progression continue sur des centaines de niveaux. */
 export const STAGES: StageDef[] = [
   { name: 'Boutique de quartier', min: 0, W: 8, D: 6, H: 6.5 },
   { name: 'Épicerie de l’angle', min: 600, W: 9, D: 6.5, H: 8 },
@@ -331,9 +331,22 @@ export const STAGES: StageDef[] = [
   { name: 'Toute la planète', min: 3_500_000_000, W: 18, D: 14, H: 58 },
   { name: 'Le dernier tour', min: 5_500_000_000, W: 18, D: 14, H: 66 },
 ];
+// Après le dernier palier scénarisé, la boutique continue de grandir sur 500 niveaux.
+// Les seuils restent réguliers pour que la progression ne devienne pas impossible.
+const LAST_STAGE = STAGES[STAGES.length - 1];
+for (let level = STAGES.length; level < 500; level++) {
+  const extra = level - 13;
+  STAGES.push({
+    name: extra % 10 === 0 ? `Mégastructure ${Math.floor(extra / 10)}` : `Expansion ${extra}`,
+    min: LAST_STAGE.min + extra * 1_500_000_000,
+    W: Math.min(42, LAST_STAGE.W + extra * 0.045),
+    D: Math.min(32, LAST_STAGE.D + extra * 0.035),
+    H: Math.min(110, LAST_STAGE.H + extra * 0.08),
+  });
+}
 
 /** Gain de flux et de prix apporté par chaque nouvel échelon. */
-export const STAGE_MULT = 1.28;
+export const STAGE_MULT = 1.12;
 /** Énergie de rotation offerte à chaque nouveau niveau. */
 export const LEVEL_ENERGY = 2;
 
