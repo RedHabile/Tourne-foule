@@ -74,7 +74,7 @@ export function LeaderboardDialog({ game, leaderboard, onClose }: { game: Game; 
           <div>
             <p className="rr-rank-kicker">TourniFoule / Registre des entr&eacute;es</p>
             <h2 id="rr-ranking-title" className="font-serif-d">Classement des joueurs</h2>
-            <p>Le meilleur total de personnes admises par joueur.</p>
+            <p>Le score combine les personnes admises et le temps de jeu : jusqu’à ×2 après 2 heures.</p>
           </div>
           <button autoFocus type="button" className="icon-btn shrink-0" aria-label="Fermer le classement" onClick={onClose}>
             <IconClose size={17} />
@@ -95,7 +95,7 @@ export function LeaderboardDialog({ game, leaderboard, onClose }: { game: Game; 
           {board && board.entries.length > 0 ? (
             <div className="rr-rank-table-scroll" tabIndex={0}>
               <table className="rr-rank-table">
-                <thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col">Personnes admises</th></tr></thead>
+                <thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col">Points de classement</th></tr></thead>
                 <tbody>
                   {board.entries.map((player) => (
                     <tr key={player.id} className={player.id === own?.id ? 'is-self' : undefined}>
@@ -113,11 +113,11 @@ export function LeaderboardDialog({ game, leaderboard, onClose }: { game: Game; 
           ) : (
             <div className="rr-rank-empty" role="status">
               <strong>{unavailable ? 'Connexion au classement impossible.' : board ? 'Aucun joueur class\u00e9 pour le moment.' : 'Recherche des scores en ligne.'}</strong>
-              <p>{unavailable ? 'Ton record reste sur cet appareil. Actualise pour r\u00e9essayer.' : board ? 'Indique ton pseudo et fais passer ton premier visiteur pour figurer ici.' : 'Les scores viennent du serveur partag\u00e9.'}</p>
+              <p>{unavailable ? 'Ton record reste sur cet appareil. Actualise pour r\u00e9essayer.' : board ? 'Enregistre ton pseudo et joue pour apparaître dans le classement.' : 'Les scores viennent du serveur partag\u00e9.'}</p>
             </div>
           )}
           <p className="rr-rank-local tabular">
-            <span>Ton record : <strong>{fmtFull(local)}</strong></span>
+            <span>Ton score pondéré : <strong>{fmtFull(local)}</strong></span>
             {own && <span>Ton rang : <strong>#{fmtFull(own.rank)}</strong></span>}
           </p>
         </section>
