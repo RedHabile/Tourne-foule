@@ -277,7 +277,7 @@ export class Game {
     return getRunMode(this.state.mode);
   }
   stageThreshold(index: number) {
-    return Math.round((STAGES[index]?.min ?? HUMANITY) * this.mode.milestones);
+    return Math.round((STAGES[index]?.min ?? (STAGES[STAGES.length - 1].min + (index - STAGES.length + 1) * 1_500_000_000)) * this.mode.milestones);
   }
   requiredShopLevel(baseLevel: number) {
     return baseLevel === 1 ? 1 : clamp(baseLevel + this.mode.portalLevels, 1, STAGES.length);
@@ -360,7 +360,7 @@ export class Game {
     return this.state.started && !this.paused && !this.admin.paused && this.uiDialog === null;
   }
   get stageMul() {
-    return STAGE_MULT ** this.stageIdx;
+    return Math.min(250, STAGE_MULT ** this.stageIdx);
   }
   get level() {
     return this.stageIdx + 1;
@@ -454,6 +454,7 @@ export class Game {
       return next ? Math.ceil(BLADES[next].cost * this.mode.price) : Infinity;
     }
     if (lvl >= def.max) return Infinity;
+    if (id === 'doorSize') return Math.ceil(def.base * (1 + lvl * 0.35) ** 2 * 1.12 ** lvl * this.mode.price);
     return Math.ceil(def.base * def.growth ** lvl * this.mode.price);
   }
   canBuyUpgrade(id: UpgradeId) {
