@@ -27,17 +27,17 @@ export function drawPlazaPaving(ctx: CanvasRenderingContext2D, c: Cam, g: Game) 
   }
 }
 
-type Prop = { d: number; draw: () => void };
+type Prop = { d: number; back: boolean; draw: () => void };
 
 export function plazaProps(ctx: CanvasRenderingContext2D, c: Cam, g: Game): Prop[] {
   const colors = g.settings.theme === 'dark' ? DARK : LIGHT;
   const t = g.reducedMotion ? 0 : g.time;
   const { x, y, r, cafeX, cafeY } = plaza(g);
   const objects: Prop[] = [];
-  const prop = (xx: number, yy: number, draw: () => void) => {
+  const prop = (xx: number, yy: number, draw: () => void, back = false) => {
     const sx = sxp(c, xx, yy), sy = syp(c, xx, yy, 0);
     if (sx < -c.S * 4 || sx > c.W + c.S * 4 || sy < -c.S * 3 || sy > c.H + c.S * 4) return;
-    objects.push({ d: xx + yy, draw });
+    objects.push({ d: xx + yy, back, draw });
   };
 
   prop(x, y, () => drawFountain(ctx, c, colors, x, y, r, t));
@@ -50,12 +50,18 @@ export function plazaProps(ctx: CanvasRenderingContext2D, c: Cam, g: Game): Prop
   }
   const trees = [[-4.2, -g.W - 3.15, 1.13], [8, -g.W - 2.75, 1], [17.3, -g.W - 2.7, 1.12], [26.1, -g.W - 2.55, 0.9]];
   if (g.stageIdx >= 4) trees.push([15.5, g.W + 2.95, 0.92], [23.8, g.W + 2.9, 1.08]);
-  for (const [tx, ty, size] of trees) prop(tx, ty, () => drawLeafyTree(ctx, c, colors, tx, ty, size, t));
+  for (const [tx, ty, size] of trees) prop(tx, ty, () => drawLeafyTree(ctx, c, colors, tx, ty, size, t), ty < -g.W);
   if (g.stageIdx >= 2) {
     prop(9.2, cafeY, () => drawPennants(ctx, c, colors, 9.2, cafeY, t));
     prop(cafeX + 6.8, cafeY - 0.26, () => drawTerrace(ctx, c, colors, cafeX + 6.8, cafeY - 0.26, t + 1));
   }
   return objects;
+}
+
+/** Props behind the shop are painted before its walls, so the building occludes them. */
+export function drawFarPlazaProps(ctx: CanvasRenderingContext2D, c: Cam, g: Game) {
+  const far = plazaProps(ctx, c, g).filter((item) => item.back).sort((a, b) => a.d - b.d);
+  for (const item of far) item.draw();
 }
 
 function drawFountain(ctx: CanvasRenderingContext2D, c: Cam, colors: Colors, x: number, y: number, r: number, t: number) {
