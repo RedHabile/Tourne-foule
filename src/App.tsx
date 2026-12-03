@@ -8,6 +8,7 @@ import { TutorialPanel } from './components/TutorialPanel';
 import { LeaderboardDialog } from './components/LeaderboardDialog';
 import { useGame } from './useGame';
 import { useLeaderboard } from './useLeaderboard';
+import { useAccount } from './useAccount';
 import { applyTheme } from './game/theme';
 import { STAGES, fmtFull } from './game/constants';
 import { SAVE_KEY } from './game/constants';
@@ -75,10 +76,16 @@ function HintBar({ inset }: { inset: number }) {
 
 function GameShell() {
   const game = useGame();
-  const leaderboard = useLeaderboard(game);
+  const account = useAccount();
+  const leaderboard = useLeaderboard(game, account.session?.access_token ?? null);
   const [w, setW] = useState(() => window.innerWidth);
   const [reopenTab, setReopenTab] = useState<'perks' | 'reopen'>('perks');
   const [adminOpen, setAdminOpen] = useState(false);
+
+  useEffect(() => {
+    game.setAdminUnlocked(account.isAdmin);
+    if (!account.isAdmin) setAdminOpen(false);
+  }, [game, account.isAdmin]);
   const returnFromRanking = useRef<typeof game.uiDialog>(null);
 
   useEffect(() => {
@@ -140,7 +147,7 @@ function GameShell() {
         </div>
       )}
       {started && !game.state.tutorialStep && <HintBar inset={inset} />}
-      {started && game.adminUnlocked && !adminOpen && <AdminTabButton inset={inset} onClick={() => setAdminOpen(true)} />}
+      {started && account.isAdmin && game.adminUnlocked && !adminOpen && <AdminTabButton inset={inset} onClick={() => setAdminOpen(true)} />}
       {game.admin.showDebug && (
         <div className="absolute bottom-3 right-3 z-10 hidden md:block rounded-lg border border-[rgba(var(--ink-rgb),0.25)] bg-[rgba(var(--paper-rgb),0.9)] backdrop-blur px-3 py-2 text-[11px] tabular leading-relaxed" style={{ right: inset + 12 }}>
           <div>niv {game.level} · {STAGES[game.stageIdx].name}</div>
@@ -148,8 +155,8 @@ function GameShell() {
           <div>flux {fmtFull(game.arrivalRate)}/s · tarif {fmtFull(game.fee)} $ · ω {game.omega.toFixed(1)}</div>
         </div>
       )}
-      <Overlays game={game} leaderboard={leaderboard} reopenTab={reopenTab} onOpenAdmin={() => setAdminOpen(true)} onOpenRanking={openRanking} />
-      {adminOpen && game.adminUnlocked && <AdminPanel game={game} onClose={() => setAdminOpen(false)} />}
+      <Overlays game={game} leaderboard={leaderboard} account={account} reopenTab={reopenTab} onOpenAdmin={() => setAdminOpen(true)} onOpenRanking={openRanking} />
+      {adminOpen && account.isAdmin && game.adminUnlocked && <AdminPanel game={game} onClose={() => setAdminOpen(false)} />}
       {game.uiDialog === 'ranking' && <LeaderboardDialog game={game} leaderboard={leaderboard} onClose={() => game.setDialog(returnFromRanking.current)} />}
     </div>
   );
