@@ -196,7 +196,7 @@ export class Game {
         : src.started && !tracked ? 'legacy' : null;
       s.mode = getRunMode(src.mode).id;
       s.tutorialStep = src.tutorialStep && ['turn', 'admit', 'upgrade', 'done'].includes(src.tutorialStep) ? src.tutorialStep : null;
-      s.upgrades = { ...defaultState().upgrades, ...(src.upgrades ?? {}) };
+      s.upgrades = { ...defaultState().upgrades, ...(src.upgrades ?? {}), doorSize: clamp(src.upgrades?.doorSize ?? 0, 0, 8) };
       const ranks = Array.isArray(src.portalRanks) ? src.portalRanks : [];
       s.portalRanks = PORTAL_NAMES.map((_, index) => portalRank(ranks[index]));
       s.stats = { ...defaultState().stats, ...(src.stats ?? {}) };
