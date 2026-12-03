@@ -109,7 +109,7 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
           : { action: 'delete' });
       const response = await fetch(endpoint, {
         method,
-        headers: { ...requestHeaders('', true), Authorization: `Bearer ${accessToken}`, 'x-device-token': p.token },
+        headers: useLocalLeaderboard ? requestHeaders(p.token, true) : { ...requestHeaders('', true), Authorization: `Bearer ${accessToken}`, 'x-device-token': p.token },
         body,
         signal: AbortSignal.timeout(8000),
         keepalive: true,
