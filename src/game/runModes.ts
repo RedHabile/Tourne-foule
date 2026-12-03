@@ -1,8 +1,8 @@
 export const RUN_MODES = [
   {
     id: 'express', name: 'Express', duration: 'Environ 30 min',
-    description: 'Achats moins chers, portiques disponibles plus tôt.',
-    price: 0.95, visitors: 0.92, income: 0.99, milestones: 0.65, portalLevels: -2, reopen: 0.5,
+    description: 'Un rythme rapide, mais des achats et des paliers plus exigeants.',
+    price: 1.15, visitors: 0.82, income: 0.78, milestones: 0.82, portalLevels: -2, reopen: 0.5,
   },
   {
     id: 'classic', name: 'Classique', duration: 'Environ 1 h',
