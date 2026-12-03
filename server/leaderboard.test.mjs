@@ -36,7 +36,10 @@ test('empty leaderboard, isolated device records, safe updates and persistence',
     assert.equal((await publish('not-a-key', 'Tester', 5)).status, 401);
     assert.equal((await publish(keys[0], 'Tester', 0)).status, 400);
     assert.equal((await publish(keys[0], '<unsafe>', 3)).status, 400);
-    assert.equal((await publish(keys[0], 'Tester', 8_200_000_001)).status, 400);
+    assert.equal((await publish(keys[0], 'Tester', Number.MAX_SAFE_INTEGER + 1)).status, 400);
+    const highScoreKey = randomBytes(32).toString('hex');
+    assert.equal((await publish(highScoreKey, 'LongRun', 8_200_000_001, 'marathon')).status, 200);
+    assert.equal((await fetch(`${server.url}/me`, { method: 'DELETE', headers: authorization(highScoreKey) })).status, 200);
     assert.equal((await publish(keys[0], 'Tester', 1, 'unknown')).status, 400);
     assert.equal((await view()).total, 0);
 
