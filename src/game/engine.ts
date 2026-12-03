@@ -247,7 +247,9 @@ export class Game {
   }
 
   get rankedScore() {
-    return Math.floor(this.state.rankedAdmissions);
+    // Long sessions count more in the online ranking: +50% per hour, capped at x2 after 2h.
+    const durationMultiplier = 1 + Math.min(1, Math.max(0, this.state.stats.playTime) / 7200);
+    return Math.floor(this.state.rankedAdmissions * durationMultiplier);
   }
 
   private excludeAdminRun() {
