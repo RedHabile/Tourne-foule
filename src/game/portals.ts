@@ -1,6 +1,6 @@
-export const PORTAL_NAMES = ['Atlas', 'Horizon', 'Titan', 'Orbite', 'Zénith'] as const;
-export const PORTAL_BUILD_LEVELS = [1, 2, 3, 6, 10] as const;
-export const PORTAL_BUILD_COSTS = [0, 3000, 33000, 9_000_000, 2_500_000_000] as const;
+export const PORTAL_NAMES = ['Atlas', 'Horizon', 'Titan', 'Orbite', 'Zénith', 'Nova', 'Cosmos', 'Infini'] as const;
+export const PORTAL_BUILD_LEVELS = [1, 2, 3, 6, 10, 16, 24, 35] as const;
+export const PORTAL_BUILD_COSTS = [0, 3000, 33000, 9_000_000, 2_500_000_000, 80_000_000_000, 2_500_000_000_000, 90_000_000_000_000] as const;
 
 export const PORTAL_TIERS = [
   { stage: 1, cost: 0, lanes: 1, width: 2.1, length: 5, size: 1, seats: 0 },
@@ -9,6 +9,9 @@ export const PORTAL_TIERS = [
   { stage: 4, cost: 6400, lanes: 3, width: 7, length: 13.5, size: 1.4, seats: 3 },
   { stage: 7, cost: 280_000, lanes: 4, width: 9.6, length: 17.5, size: 1.55, seats: 5 },
   { stage: 10, cost: 24_000_000, lanes: 5, width: 12, length: 23, size: 1.72, seats: 7 },
+  { stage: 14, cost: 180_000_000, lanes: 6, width: 14, length: 27, size: 1.9, seats: 9 },
+  { stage: 22, cost: 1_800_000_000, lanes: 7, width: 16, length: 31, size: 2.08, seats: 11 },
+  { stage: 32, cost: 18_000_000_000, lanes: 8, width: 18, length: 35, size: 2.26, seats: 13 },
 ] as const;
 
 export const MAX_PORTALS = PORTAL_NAMES.length;
