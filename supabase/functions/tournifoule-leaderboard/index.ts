@@ -5,7 +5,8 @@ const corsHeaders = {
   "Access-Control-Max-Age": "86400",
 };
 
-const MAX_SCORE = 8_200_000_000;
+// Match Number.MAX_SAFE_INTEGER so JS scores remain exact and PostgreSQL bigint can store them.
+const MAX_SCORE = Number.MAX_SAFE_INTEGER;
 const TOKEN_PATTERN = /^[a-f0-9]{64}$/i;
 const NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} .-]{0,18}[\p{L}\p{N}.-]$/u;
 const MODES = new Set(["express", "classic", "marathon"]);
