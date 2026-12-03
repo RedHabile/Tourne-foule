@@ -1,6 +1,6 @@
-# TourniFoule
+# CrowdRush
 
-Jeu web construit avec React, TypeScript et Vite. Le classement en ligne utilise **Supabase** (base PostgreSQL + Edge Function). Le site du jeu est un simple site statique, publiable gratuitement sur Cloudflare Pages ou un hébergeur équivalent.
+Jeu web de gestion de foule construit avec React, TypeScript et Vite. Fais tourner les portiques, accueille les visiteurs et développe ton magasin. Le classement en ligne utilise **Supabase** (base PostgreSQL + Edge Function). Le site du jeu est un simple site statique, publiable gratuitement sur Cloudflare Pages ou un hébergeur équivalent.
 
 ## Développement local
 
