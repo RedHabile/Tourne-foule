@@ -130,11 +130,13 @@ export const UPGRADES: UpgradeDef[] = [
       if (l === 2) return 'Pannes 45 % moins fréquentes';
       if (l === 3) return 'Pannes 60 % moins fréquentes · réparation assistée';
       if (l === 4) return 'Réparation automatique';
+      if (l === 5) return 'Pannes 75 % moins fréquentes';
+      if (l === 6) return 'Pannes 90 % moins fréquentes';
       return 'Aucune panne';
     },
     base: 900,
     growth: 2.65,
-    max: 5,
+    max: 7,
     key: '0',
   },
 ];
