@@ -14,7 +14,7 @@ export const REOPEN_MIN = 4000;
 
 export const motorSpeed = (level: number) => level > 0 ? 0.9 + 0.55 * level : 0;
 
-export type UpgradeId = 'promotion' | 'fees' | 'gears' | 'auto' | 'doorSize' | 'portals' | 'exit' | 'blades' | 'groups';
+export type UpgradeId = 'promotion' | 'fees' | 'gears' | 'auto' | 'doorSize' | 'portals' | 'exit' | 'blades' | 'groups' | 'maintenance';
 export type BladeId = 'straight' | 'scoop' | 'impeller' | 'spiral' | 'turbine';
 
 export interface UpgradeDef {
@@ -119,6 +119,23 @@ export const UPGRADES: UpgradeDef[] = [
     growth: 2.9,
     max: 5,
     key: '7',
+  },
+  {
+    id: 'maintenance',
+    name: 'Maintenance intelligente',
+    desc: 'Réduit les pannes, puis installe une réparation automatique. Au niveau maximal, les portiques ne tombent plus en panne.',
+    effect: (l) => {
+      if (l === 0) return 'Maintenance standard';
+      if (l === 1) return 'Pannes 25 % moins fréquentes';
+      if (l === 2) return 'Pannes 45 % moins fréquentes';
+      if (l === 3) return 'Pannes 60 % moins fréquentes · réparation assistée';
+      if (l === 4) return 'Réparation automatique';
+      return 'Aucune panne';
+    },
+    base: 900,
+    growth: 2.65,
+    max: 5,
+    key: '0',
   },
 ];
 
