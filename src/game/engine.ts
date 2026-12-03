@@ -85,7 +85,7 @@ export function defaultState(): GameState {
     rankedAdmissions: 0,
     rankingExcluded: null,
     spin: 0,
-    upgrades: { promotion: 0, fees: 0, gears: 0, auto: 0, doorSize: 0, portals: 0, exit: 0, blades: 0, groups: 0 },
+    upgrades: { promotion: 0, fees: 0, gears: 0, auto: 0, doorSize: 0, portals: 0, exit: 0, blades: 0, groups: 0, maintenance: 0 },
     portalRanks: Array.from({ length: MAX_PORTALS }, () => 0),
     blade: 'straight',
     perks: {},
@@ -788,6 +788,16 @@ export class Game {
   // ---------- pannes et arrivées massives ----------
   updateJams(dt: number) {
     if (!this.state.started || this.state.ended) return;
+    const maintenance = this.u.maintenance;
+    if (maintenance >= 5) {
+      if (this.jam) {
+        this.jam = null;
+        this.jamFlash = 0;
+        this.toast('Maintenance parfaite', 'Les portiques sont désormais sans panne.');
+        this.notify();
+      }
+      return;
+    }
     if (this.state.humanityIn < 500) {
       this.jam = null;
       this.jamFlash = 0;
@@ -796,6 +806,15 @@ export class Game {
     if (this.jam) {
       this.jam.remaining -= dt;
       this.jamFlash = Math.max(0, this.jamFlash - dt);
+      if (maintenance >= 4) {
+        this.jam.effort += dt * 2.5;
+        if (this.jam.effort >= this.jam.need) {
+          this.finishJam(true);
+          return;
+        }
+      } else if (maintenance >= 3) {
+        this.jam.effort += dt * 0.65;
+      }
       if (this.jam.remaining <= 0) this.finishJam(true);
       return;
     }
@@ -805,7 +824,7 @@ export class Game {
       this.jam = {
         portal: Math.floor(Math.random() * this.portals),
         effort: 0,
-        need: 3 + Math.min(3, level),
+        need: Math.max(1, 3 + Math.min(3, level) - (maintenance >= 2 ? 1 : 0)),
         remaining: 26,
       };
       this.jamFlash = 1;
@@ -813,7 +832,8 @@ export class Game {
       this.audio.thud();
       this.toast('Panne ! La porte est bloquée', 'Cliquez sur la porte (ou sur Réparer) pour la remettre en marche.');
       this.burst(0, this.portalY(this.jam.portal), this.doorH + 1, 'spark', 10);
-      this.nextJam = rand(45, 80);
+      const intervalBonus = maintenance === 0 ? 1 : maintenance === 1 ? 1.33 : maintenance === 2 ? 1.8 : 2.5;
+      this.nextJam = rand(45, 80) * intervalBonus;
       this.notify();
     }
   }
