@@ -438,7 +438,7 @@ export class Game {
     return Math.ceil(REOPEN_MIN * this.mode.reopen);
   }
   get reopenEnergy() {
-    return this.canReopen ? Math.floor(3.1 * Math.sqrt(this.state.runAdmitted / 200) + Math.log10(this.state.runAdmitted / this.reopenMinimum + 1)) : 0;
+    return this.canReopen ? Math.floor((3.1 * Math.sqrt(this.state.runAdmitted / 200) + Math.log10(this.state.runAdmitted / this.reopenMinimum + 1)) * this.mode.energy) : 0;
   }
   get boostActive() {
     return this.boost.t > 0;
@@ -1599,10 +1599,11 @@ export class Game {
       const gained = Math.max(1, idx - this.stageIdx);
       this.stageIdx = idx;
       for (let i = 0; i < gained; i++) this.state.stats.stageTimes.push(this.state.stats.playTime);
-      this.state.spin += LEVEL_ENERGY * gained;
+      const energyGain = Math.floor(LEVEL_ENERGY * gained * this.mode.energy);
+      this.state.spin += energyGain;
       this.toast(
         `Niveau ${this.level} · ${STAGES[idx].name}`,
-        `Flux et prix ×${STAGE_MULT.toFixed(2).replace('.', ',')} · +${LEVEL_ENERGY * gained} énergie de rotation`,
+        `Flux et prix ×${STAGE_MULT.toFixed(2).replace('.', ',')} · +${energyGain} énergie de rotation`,
       );
       this.shake = this.reducedMotion ? 2 : 8;
       this.flash = this.reducedMotion ? 0.25 : 0.7;
