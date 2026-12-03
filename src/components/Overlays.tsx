@@ -144,6 +144,7 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking }: MenuAct
   const [help, setHelp] = useState(false);
   const [nickname, setNickname] = useState(leaderboard.profile.name);
   const [nameError, setNameError] = useState('');
+  const [confirmRestart, setConfirmRestart] = useState(false);
   const cleanName = normalizeNickname(nickname);
   const canPlay = isNickname(cleanName);
   const nameSaved = canPlay && cleanName === leaderboard.profile.name;
@@ -206,6 +207,19 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking }: MenuAct
               <button type="submit" disabled={!canPlay} className="btn-primary rr-start-button inline-flex items-center justify-center gap-2 rounded-md px-5 py-3 font-semibold">
                 Jouer <IconPlay size={16} />
               </button>
+              <div className="flex items-center gap-2">
+                {confirmRestart ? (
+                  <>
+                    <span className="text-[11px] opacity-75">Recommencer ?</span>
+                    <button type="button" className="btn-danger rounded-lg px-3 py-2 text-[12px] font-semibold" onClick={() => { game.hardReset(); setConfirmRestart(false); }}>Confirmer</button>
+                    <button type="button" className="btn-ghost rounded-lg px-3 py-2 text-[12px]" onClick={() => setConfirmRestart(false)}>Annuler</button>
+                  </>
+                ) : (
+                  <button type="button" className="btn-ghost rounded-lg px-3 py-2 text-[12px] font-semibold inline-flex items-center gap-1.5" onClick={() => setConfirmRestart(true)}>
+                    <IconRestart size={14} /> Nouvelle partie
+                  </button>
+                )}
+              </div>
               <div className="rr-intro-links">
                 <button type="button" className="rr-rank-text-action" onClick={onOpenRanking}><IconTrophy size={15} /> Classement</button>
                 <button type="button" className="rr-text-button" onClick={() => setHelp(true)}>Commandes</button>
@@ -234,7 +248,6 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking }: MenuAct
 }
 
 function PauseOverlay({ game, onOpenAdmin, onOpenRanking }: MenuActions & { game: Game }) {
-  const [confirm, setConfirm] = useState(false);
   return (
     <Shell onClose={() => game.setPaused(false)}>
       <h2 className="font-serif-d font-bold text-[28px] leading-none">Pause</h2>
@@ -261,28 +274,9 @@ function PauseOverlay({ game, onOpenAdmin, onOpenRanking }: MenuActions & { game
       <div className="mt-4">
         <SettingsBlock game={game} />
       </div>
-      <div className="mt-6 flex flex-wrap gap-2 justify-between items-center">
-        <div>
-          {confirm ? (
-            <span className="inline-flex items-center gap-2 text-[13px]">
-              Effacer la sauvegarde ?
-              <button type="button" className="btn-danger rounded-lg px-3 py-1.5" onClick={() => game.hardReset()}>
-                Oui, recommencer
-              </button>
-              <button type="button" className="btn-ghost rounded-lg px-3 py-1.5" onClick={() => setConfirm(false)}>
-                Non
-              </button>
-            </span>
-          ) : (
-            <button type="button" className="btn-ghost rounded-lg px-3 py-1.5 inline-flex items-center gap-1.5 text-[13px]" onClick={() => setConfirm(true)}>
-              <IconRestart size={15} />
-              Nouvelle partie
-            </button>
-          )}
-        </div>
+      <div className="mt-6 flex justify-end">
         <button type="button" className="btn-primary px-6 py-2.5 rounded-lg font-semibold inline-flex items-center gap-2" onClick={() => game.setPaused(false)}>
-          <IconPlay size={16} />
-          Reprendre
+          <IconPlay size={16} /> Reprendre
         </button>
       </div>
       <AdminUnlockButton game={game} onOpen={onOpenAdmin} />
