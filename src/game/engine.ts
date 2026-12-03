@@ -438,7 +438,7 @@ export class Game {
     return Math.ceil(REOPEN_MIN * this.mode.reopen);
   }
   get reopenEnergy() {
-    return this.canReopen ? Math.floor(2 * Math.sqrt(this.state.runAdmitted / 200)) : 0;
+    return this.canReopen ? Math.floor(3.1 * Math.sqrt(this.state.runAdmitted / 200) + Math.log10(this.state.runAdmitted / this.reopenMinimum + 1)) : 0;
   }
   get boostActive() {
     return this.boost.t > 0;
