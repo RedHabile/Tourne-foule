@@ -7,6 +7,8 @@ import type { Game } from './game/engine';
 import type { RunMode } from './game/runModes';
 
 const PROFILE_KEY = 'tournifoule-leaderboard-profile-v1';
+const CONTROL_KEY = 'tournifoule-control-version-v1';
+const CONTROL_URL = 'https://wljkszykftuxujctxbmr.supabase.co/rest/v1/tournifoule_control?id=eq.1&select=reset_version';
 
 type Score = { score: number; mode: RunMode };
 type Profile = Score & { name: string; token: string; remove: boolean };
@@ -148,6 +150,34 @@ export function useLeaderboard(game: Game) {
     if (syncImmediately) void sync();
     return null;
   }, [checkpoint, store, sync]);
+
+  useEffect(() => {
+    let alive = true;
+    const checkControl = async () => {
+      try {
+        const response = await fetch(CONTROL_URL, { cache: 'no-store', headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+        if (!response.ok) return;
+        const rows: { reset_version: number }[] = await response.json();
+        const version = Number(rows[0]?.reset_version);
+        if (!Number.isSafeInteger(version)) return;
+        const previous = Number(localStorage.getItem(CONTROL_KEY));
+        if (Number.isSafeInteger(previous) && previous > 0 && version !== previous) {
+          game.returnToMenu();
+          best.current = { score: 0, mode: 'classic' };
+          sent.current = '';
+          const latest = current.current;
+          const reset = { ...latest, score: 0, mode: 'classic' as RunMode };
+          current.current = reset;
+          setProfile(reset);
+          try { localStorage.setItem(PROFILE_KEY, JSON.stringify(reset)); } catch { setProfilePersistent(false); }
+        }
+        if (alive) localStorage.setItem(CONTROL_KEY, String(version));
+      } catch { /* a temporary network issue must not interrupt a game */ }
+    };
+    void checkControl();
+    const timer = window.setInterval(checkControl, 3000);
+    return () => { alive = false; window.clearInterval(timer); };
+  }, [game]);
 
   useEffect(() => {
     const refresh = () => { void sync(); };
