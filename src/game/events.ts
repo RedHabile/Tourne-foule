@@ -66,12 +66,13 @@ export class EventDirector {
     for (const key of ORDER) {
       if (key === 'subway' || h < EVENT_THRESH[key]) continue;
       let t = this.timers[key];
-      if (t === undefined) t = FIRST[key];
+      if (t === undefined) t = FIRST[key] * (g.mode.id === 'marathon' ? 0.58 : 1);
       t -= dt;
       if (t <= 0) {
         this.trigger(key);
         const [a, b] = INTERVAL[key];
-        t = a + Math.random() * (b - a);
+        const eventPace = g.mode.id === 'marathon' ? 0.58 : 1;
+        t = (a + Math.random() * (b - a)) * eventPace;
       }
       this.timers[key] = t;
     }
@@ -89,7 +90,7 @@ export class EventDirector {
           g.spawnAt(5.4 + rand(-0.5, 0.5), g.W + 1 + rand(-0.4, 0.2), Math.random() < 0.2 ? 'child' : 'normal');
         }
         g.burst(5.4, g.W + 1, 0.9, 'dust', 5);
-        this.subwayT = rand(16, 24);
+        this.subwayT = rand(16, 24) * (g.mode.id === 'marathon' ? 0.62 : 1);
       }
     }
 
