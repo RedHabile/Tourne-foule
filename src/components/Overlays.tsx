@@ -235,7 +235,7 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking, account }
         </div>
         <footer className="rr-intro-footer">
           <span>Hommage web non officiel</span>
-          {account.isAdmin && <button type="button" className="rr-text-button" onClick={() => { game.setAdminUnlocked(true); onOpenAdmin(); }}>Panneau admin</button>}
+          {account.isAdmin && <AdminRecordsReset leaderboard={leaderboard} onOpenAdmin={() => { game.setAdminUnlocked(true); onOpenAdmin(); }} />}
         </footer>
       </main>
       {help && (
@@ -253,6 +253,30 @@ function StartOverlay({ game, leaderboard, onOpenAdmin, onOpenRanking, account }
   );
 }
 
+
+
+function AdminRecordsReset({ leaderboard, onOpenAdmin }: { leaderboard: Leaderboard; onOpenAdmin: () => void }) {
+  const [confirm, setConfirm] = useState(false);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <button type="button" className="rr-text-button" onClick={onOpenAdmin}>Panneau admin</button>
+      {confirm ? (
+        <>
+          <button type="button" disabled={busy} className="rr-text-button" onClick={async () => {
+            setBusy(true);
+            try { await leaderboard.adminReset(); setMessage('Records réinitialisés.'); }
+            catch (error) { setMessage(error instanceof Error ? error.message : 'Échec de la réinitialisation.'); }
+            finally { setBusy(false); setConfirm(false); }
+          }}>{busy ? 'Réinitialisation…' : 'Confirmer la remise à zéro'}</button>
+          <button type="button" className="rr-text-button" onClick={() => setConfirm(false)}>Annuler</button>
+        </>
+      ) : <button type="button" className="rr-text-button" onClick={() => { setConfirm(true); setMessage(''); }}>Réinitialiser les records</button>}
+      {message && <span className="text-[10px]">{message}</span>}
+    </div>
+  );
+}
 
 function AccountAccess({ account }: { account: Account }) {
   const [email, setEmail] = useState('');
