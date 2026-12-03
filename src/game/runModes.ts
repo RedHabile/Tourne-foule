@@ -1,7 +1,7 @@
 export const RUN_MODES = [
   {
     id: 'express', name: 'Express', duration: 'Environ 30 min',
-    description: 'Un rythme rapide, mais des achats et des paliers plus exigeants.',
+    description: 'Un rythme rapide, des achats plus exigeants et des paliers rapprochés.',
     price: 1.15, visitors: 0.82, income: 0.78, milestones: 0.82, portalLevels: -2, reopen: 0.5,
   },
   {
@@ -11,8 +11,8 @@ export const RUN_MODES = [
   },
   {
     id: 'marathon', name: 'Marathon', duration: 'Environ 2 h',
-    description: 'Investissements plus coûteux et paliers plus exigeants.',
-    price: 2.85, visitors: 0.64, income: 0.80, milestones: 1.32, portalLevels: 2, reopen: 1.5,
+    description: 'Un marathon vivant : événements fréquents et progression moins interminable.',
+    price: 2.35, visitors: 0.82, income: 0.82, milestones: 0.72, portalLevels: -2, reopen: 1.15,
   },
 ] as const;
 
