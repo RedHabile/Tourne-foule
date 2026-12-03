@@ -6,7 +6,7 @@ import { palette } from './theme';
 import { IX, IY, TAU, SERIF, SANS, type Cam, sxp, syp, inkA, polyFill, isoBox, groundEllipse, facadeTransform, line3 } from './cam';
 import { portalNumber, type PortalLayout } from './portals';
 import { drawApproach, drawApproachLights, drawPortalPlaque, drawRoofDetails } from './renderWorks';
-import { drawPlazaPaving, plazaProps } from './renderScenery';
+import { drawPlazaPaving, drawFarPlazaProps, plazaProps } from './renderScenery';
 import { drawFigure, drawCrowd, drawFlung, drawStunned, drawParachutist, drawVehicle, drawActor, drawPlane, drawEffects, drawGuide, drawStaticFigure, type CrowdEntry } from './renderEntities';
 
 const BLADE_SHAPES: Record<BladeId, number[][][]> = {
@@ -78,6 +78,7 @@ function buildCache(g: Game, vp: { w: number; h: number; dpr: number; inset: num
   }
   drawGround(actx, c, g);
   drawBackground(actx, c, g);
+  drawFarPlazaProps(actx, c, g);
   drawBuilding(actx, c, g);
   drawFacade(bctx, c, g);
   staticCache = { key, a, b, actx, bctx, w, h, dpr: vp.dpr };
@@ -137,6 +138,7 @@ export function renderGame(ctx: CanvasRenderingContext2D, g: Game) {
   } else {
     drawGround(ctx, c, g);
     drawBackground(ctx, c, g);
+    drawFarPlazaProps(ctx, c, g);
     drawBuilding(ctx, c, g);
     drawDoorLayer(ctx, c, g, 'back');
     drawFacade(ctx, c, g);
@@ -1387,7 +1389,7 @@ type Item = { d: number; p?: Person; draw?: () => void };
 
 function drawEntities(ctx: CanvasRenderingContext2D, c: Cam, g: Game) {
   const { W, R } = buildingDims(g);
-  const items: Item[] = plazaProps(ctx, c, g);
+  const items: Item[] = plazaProps(ctx, c, g).filter((item) => !item.back);
   for (const p of g.queue) if (p.state === 'queue') items.push({ d: p.x + p.y, p });
   for (const p of g.people) if (p.state === 'exiting' && !p.inside) items.push({ d: p.x + p.y, p });
   for (const v of g.vehicles) items.push({ d: v.x + v.y, draw: () => drawVehicle(ctx, c, v) });
