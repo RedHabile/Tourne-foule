@@ -582,6 +582,19 @@ export class Game {
       /* storage unavailable */
     }
   }
+  returnToMenu() {
+    const perks = { ...this.state.perks };
+    this.state = { ...defaultState(), perks };
+    this.stageIdx = 0;
+    this.paused = false;
+    this.uiDialog = null;
+    this.resetRuntime();
+    this.toasts = [];
+    this.spinEverUsed = false;
+    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
+    this.save();
+    this.notify();
+  }
   hardReset() {
     this.notify();
     this.state = defaultState();
@@ -790,7 +803,7 @@ export class Game {
   updateJams(dt: number) {
     if (!this.state.started || this.state.ended) return;
     const maintenance = this.u.maintenance;
-    if (maintenance >= 5) {
+    if (maintenance >= 7) {
       if (this.jam) {
         this.jam = null;
         this.jamFlash = 0;
@@ -833,7 +846,7 @@ export class Game {
       this.audio.thud();
       this.toast('Panne ! La porte est bloquée', 'Cliquez sur la porte (ou sur Réparer) pour la remettre en marche.');
       this.burst(0, this.portalY(this.jam.portal), this.doorH + 1, 'spark', 10);
-      const intervalBonus = maintenance === 0 ? 1 : maintenance === 1 ? 1.33 : maintenance === 2 ? 1.8 : 2.5;
+      const intervalBonus = maintenance === 0 ? 1 : maintenance === 1 ? 1.33 : maintenance === 2 ? 1.8 : maintenance === 3 ? 2.5 : maintenance === 4 ? 3.2 : maintenance === 5 ? 4 : 5.5;
       this.nextJam = rand(45, 80) * intervalBonus;
       this.notify();
     }
