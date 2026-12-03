@@ -274,7 +274,10 @@ function PauseOverlay({ game, onOpenAdmin, onOpenRanking }: MenuActions & { game
       <div className="mt-4">
         <SettingsBlock game={game} />
       </div>
-      <div className="mt-6 flex justify-end">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" className="btn-ghost rounded-lg px-3 py-2 text-[12px] font-semibold inline-flex items-center gap-1.5" onClick={() => game.returnToMenu()}>
+          <IconRestart size={15} /> Retour au menu principal
+        </button>
         <button type="button" className="btn-primary px-6 py-2.5 rounded-lg font-semibold inline-flex items-center gap-2" onClick={() => game.setPaused(false)}>
           <IconPlay size={16} /> Reprendre
         </button>
