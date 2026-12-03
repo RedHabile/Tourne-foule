@@ -6,7 +6,7 @@ export const HUMANITY = MAX_RANKED_SCORE;
 export const SAVE_KEY = 'round-and-round-inc-save-v1';
 export const ADMIN_KEY = 'round-and-round-inc-admin-v1';
 export const FLING_SPEED = 18; // tangential speed (units/s) above which people get flung
-export const CAP_VISIBLE = 36; // au-delà, chaque silhouette représente plusieurs personnes // max visible walk-ins per second (beyond that, each figure counts for more)
+export const CAP_VISIBLE = 48; // au-delà, chaque silhouette représente plusieurs personnes // max visible walk-ins per second (beyond that, each figure counts for more)
 export const ENTRANCE_OPEN = 0.05; // fraction of a compartment that must be clear of blades
 export const EXIT_HALF = 0.42; // rad half-window around the exit where riders leave
 export const DOOR_BASE_R = 2;
@@ -36,7 +36,7 @@ export const UPGRADES: UpgradeDef[] = [
     effect: (l) => `Flux de visiteurs ×${(1.3 ** l).toFixed(2).replace('.', ',')}`,
     base: 18,
     growth: 1.9,
-    max: 50,
+    max: 100,
     key: '1',
   },
   {
@@ -46,7 +46,7 @@ export const UPGRADES: UpgradeDef[] = [
     effect: (l) => `Prix par personne ×${(1.3 ** l).toFixed(2).replace('.', ',')}`,
     base: 16,
     growth: 1.9,
-    max: 50,
+    max: 100,
     key: '2',
   },
   {
@@ -66,7 +66,7 @@ export const UPGRADES: UpgradeDef[] = [
     effect: (l) => (l === 0 ? 'Rotation manuelle' : `${motorSpeed(l).toFixed(1).replace('.', ',')} rad/s de base`),
     base: 220,
     growth: 1.95,
-    max: 18,
+    max: 30,
     key: '4',
   },
   {
@@ -96,7 +96,7 @@ export const UPGRADES: UpgradeDef[] = [
     effect: (l) => `Fenêtre de sortie +${l * 14} %`,
     base: 190,
     growth: 2.55,
-    max: 8,
+    max: 30,
     key: '9',
   },
   {
@@ -353,9 +353,9 @@ export const LEVEL_ENERGY = 2;
 export const STAGE_REWARD = (idx: number) => `Flux et droits d’entrée ×${STAGE_MULT ** idx >= 100 ? Math.round(STAGE_MULT ** idx) : (STAGE_MULT ** idx).toFixed(2).replace('.', ',')}`;
 
 /** Personnes affichées simultanément (la foule grandit aussi avec le niveau). */
-export const CROWD_OPTIONS = [600, 1200, 2500, 5000];
+export const CROWD_OPTIONS = [1200, 2500, 5000, 8000];
 /** Minimum de foule visible à chaque niveau (index = niveau - 1). */
-export const STAGE_CROWD = [500, 600, 800, 1100, 1500, 1900, 2400, 2900, 3400, 3900, 4400, 5000, 5500, 6000];
+export const STAGE_CROWD = [700, 900, 1200, 1600, 2100, 2700, 3400, 4200, 5000, 5800, 6600, 7400, 8200, 9000];
 
 // ---------- helpers ----------
 export const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
