@@ -1,7 +1,7 @@
 import { useEffect, useState, type ComponentType } from 'react';
 import type { Game } from '../game/engine';
 import type { UpgradeDef } from '../game/constants';
-import { BLADES, LEVEL_ENERGY, STAGES, STAGE_MULT, UPGRADES, clamp, fmtFull, fmtMoney } from '../game/constants';
+import { BLADES, LEVEL_ENERGY, STAGES, STAGE_MULT, UPGRADES, clamp, fmtFull, fmtMoney, motorSpeed } from '../game/constants';
 import { MAX_PORTALS, MAX_PORTAL_LEVEL, PORTAL_BUILD_LEVELS, PORTAL_NAMES, PORTAL_TIERS, portalNumber, type PortalLayout } from '../game/portals';
 import { cn } from '../utils/cn';
 import { IconBlades, IconChevron, IconDoor, IconExit, IconExpand, IconGear, IconMegaphone, IconRotate, IconTicket, IconUsers, IconZap } from './icons';
@@ -249,7 +249,11 @@ function UpgradeCard({ game, def }: { game: Game; def: UpgradeDef }) {
   const desc = def.id === 'blades' ? (next ? next.desc : 'Toutes les lames sont installées. Choisissez votre modèle préféré.') : def.desc;
   const effect = def.id === 'portals' && !maxed
     ? `Niv. ${game.requiredShopLevel(PORTAL_BUILD_LEVELS[game.portals])} : ${PORTAL_NAMES[game.portals]}`
-    : def.effect(lvl);
+    : def.id === 'auto' && lvl > 0
+      ? `${(Math.min(motorSpeed(lvl) * (1 + 0.2 * game.perk('motor')), 0.85 * game.flingOmega) * game.maxPortalRadius * 3.6).toFixed(1).replace('.', ',')} km/h au bord du portique`
+      : def.id === 'auto'
+        ? 'Rotation manuelle'
+        : def.effect(lvl);
   const progress = maxed ? 1 : clamp(game.state.money / cost, 0, 1);
   return (
     <button
