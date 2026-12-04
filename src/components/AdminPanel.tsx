@@ -1,15 +1,19 @@
 import { useState } from 'react';
 import type { Game } from '../game/engine';
+import type { Leaderboard } from '../useLeaderboard';
 import { BLADES, BLADE_ORDER, CROWD_OPTIONS, PERKS, STAGES, UPGRADES, fmtFull, fmtMoney } from '../game/constants';
 import { MAX_PORTAL_LEVEL, PORTAL_NAMES } from '../game/portals';
 import { cn } from '../utils/cn';
 import { IconClose, IconGear, IconRefresh, IconWarning } from './icons';
 
-const TABS = ['Ressources', 'Progression', 'Porte & foule', 'Améliorations', 'Actions', 'Réglages'] as const;
+const TABS = ['Ressources', 'Progression', 'Porte & foule', 'Améliorations', 'Classement', 'Actions', 'Réglages'] as const;
 type Tab = (typeof TABS)[number];
 
-export function AdminPanel({ game, onClose }: { game: Game; onClose: () => void }) {
+export function AdminPanel({ game, leaderboard, onClose }: { game: Game; leaderboard: Leaderboard; onClose: () => void }) {
   const [tab, setTab] = useState<Tab>('Ressources');
+  const [resetConfirm, setResetConfirm] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetMessage, setResetMessage] = useState('');
   const a = game.admin;
   const set = (patch: Partial<typeof a>) => {
     Object.assign(game.admin, patch);
@@ -205,6 +209,49 @@ export function AdminPanel({ game, onClose }: { game: Game; onClose: () => void 
                 ))}
               </div>
             </>
+          )}
+
+          {tab === 'Classement' && (
+            <AdminBlock title="Classement mondial" value="Action irréversible">
+              <p className="text-[12px] opacity-75 leading-relaxed">
+                Supprime tous les scores enregistrés dans le classement public. Les comptes des joueurs et leurs sauvegardes de partie ne sont pas supprimés.
+              </p>
+              {resetConfirm ? (
+                <div className="rounded-lg border border-red-500/40 bg-red-500/5 p-3 space-y-2">
+                  <p className="font-semibold text-[12px]">Confirmer la remise à zéro de tout le classement ?</p>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      disabled={resetBusy}
+                      className="btn-danger rounded-lg px-3 py-2 text-[12px] font-semibold"
+                      onClick={async () => {
+                        setResetBusy(true);
+                        setResetMessage('');
+                        try {
+                          await leaderboard.adminReset();
+                          setResetMessage('Classement réinitialisé avec succès.');
+                          setResetConfirm(false);
+                        } catch (error) {
+                          setResetMessage(error instanceof Error ? error.message : 'Impossible de réinitialiser le classement.');
+                        } finally {
+                          setResetBusy(false);
+                        }
+                      }}
+                    >
+                      {resetBusy ? 'Réinitialisation…' : 'Oui, tout effacer'}
+                    </button>
+                    <button type="button" disabled={resetBusy} className="btn-ghost rounded-lg px-3 py-2 text-[12px]" onClick={() => setResetConfirm(false)}>
+                      Annuler
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button type="button" className="btn-danger w-full rounded-lg py-2.5 text-[13px] font-semibold" onClick={() => { setResetConfirm(true); setResetMessage(''); }}>
+                  <span className="inline-flex items-center gap-2"><IconRefresh size={15} /> Réinitialiser le classement</span>
+                </button>
+              )}
+              {resetMessage && <p role="status" className="text-[12px] font-medium">{resetMessage}</p>}
+            </AdminBlock>
           )}
 
           {tab === 'Actions' && (
