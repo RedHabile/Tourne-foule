@@ -121,8 +121,8 @@ export function drawRoofDetails(ctx: CanvasRenderingContext2D, c: Cam, depth: nu
   ctx.strokeStyle = inkA(c, 0.12);
   ctx.stroke();
   for (const side of [-1, 1]) {
-    const xc = -depth * 0.44;
-    const yc = side * Math.min(half * 0.54, half - 2.1);
+    const xc = -depth * 0.28;
+    const yc = side * Math.min(half * 0.72, half - 2.1);
     const y0 = yc - (gallery ? 1.7 : 1.1);
     const y1 = yc + (gallery ? 1.7 : 1.1);
     const x0 = xc - (gallery ? 1.65 : 0.8);
