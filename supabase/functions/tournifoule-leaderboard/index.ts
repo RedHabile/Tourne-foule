@@ -43,14 +43,16 @@ async function rateLimit(userId: string) {
 Deno.serve(async (request: Request) => {
   if (request.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
-    const auth = await authenticatedUser(request);
-    if (!auth) return reply(401, { error: "account_required" });
-    const user = auth.user as { id: string; email: string; email_confirmed_at?: string | null };
     if (request.method === "GET") {
-      const board = await rpc("tournifoule_account_get_board", { p_user_id: user.id });
+      const auth = await authenticatedUser(request);
+      const userId = auth?.user?.id ?? null;
+      const board = await rpc("tournifoule_account_get_board", { p_user_id: userId });
       return reply(200, board);
     }
     if (request.method !== "POST") return reply(405, { error: "method_not_allowed" });
+    const auth = await authenticatedUser(request);
+    if (!auth) return reply(401, { error: "account_required" });
+    const user = auth.user as { id: string; email: string; email_confirmed_at?: string | null };
     const raw = await request.text();
     if (new TextEncoder().encode(raw).length > 2048) return reply(413, { error: "body_too_large" });
     let body: Record<string, unknown>;
