@@ -156,7 +156,7 @@ function GameShell() {
         </div>
       )}
       <Overlays game={game} leaderboard={leaderboard} account={account} reopenTab={reopenTab} onOpenAdmin={() => setAdminOpen(true)} onOpenRanking={openRanking} />
-      {adminOpen && account.isAdmin && game.adminUnlocked && <AdminPanel game={game} onClose={() => setAdminOpen(false)} />}
+      {adminOpen && account.isAdmin && game.adminUnlocked && <AdminPanel game={game} leaderboard={leaderboard} onClose={() => setAdminOpen(false)} />}
       {game.uiDialog === 'ranking' && <LeaderboardDialog game={game} leaderboard={leaderboard} onClose={() => game.setDialog(returnFromRanking.current)} />}
     </div>
   );
