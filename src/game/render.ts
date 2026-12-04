@@ -854,17 +854,24 @@ function drawBuilding(ctx: CanvasRenderingContext2D, c: Cam, g: Game) {
   // parapet
   polyFill(ctx, c, [[-D, W, H], [0, W, H], [0, W, H + 0.35], [-D, W, H + 0.35]], inkA(c, 0.1), st, 1.2);
   polyFill(ctx, c, [[0, -W, H], [0, W, H], [0, W, H + 0.35], [0, -W, H + 0.35]], inkA(c, 0.16), st, 1.2);
-  // rooftop machine room + antenna
-  isoBox(ctx, c, -D + 1, -D + 4.5, -2.2, 1.6, H + 0.35, H + 1.9, c.paper, inkA(c, 0.08), inkA(c, 0.16), st, 1.2);
-  const ax = -D + 2.7;
+  // Rooftop service room kept in the far-left corner, away from the
+  // central sign and roof galleries. The previous central placement caused
+  // the antenna block to visually intersect the sign on compact buildings.
+  const serviceX0 = -D + 0.72;
+  const serviceX1 = -D + 2.55;
+  const serviceY0 = -W + 0.72;
+  const serviceY1 = -W + 2.55;
+  isoBox(ctx, c, serviceX0, serviceX1, serviceY0, serviceY1, H + 0.35, H + 1.9, c.paper, inkA(c, 0.08), inkA(c, 0.16), st, 1.2);
+  const ax = (serviceX0 + serviceX1) * 0.5;
+  const ay = (serviceY0 + serviceY1) * 0.5;
   ctx.strokeStyle = st;
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(sxp(c, ax, -0.3), syp(c, ax, -0.3, H + 1.9));
-  ctx.lineTo(sxp(c, ax, -0.3), syp(c, ax, -0.3, H + 5 + g.stageIdx));
+  ctx.moveTo(sxp(c, ax, ay), syp(c, ax, ay, H + 1.9));
+  ctx.lineTo(sxp(c, ax, ay), syp(c, ax, ay, H + 5 + g.stageIdx));
   ctx.stroke();
   ctx.beginPath();
-  ctx.arc(sxp(c, ax, -0.3), syp(c, ax, -0.3, H + 5 + g.stageIdx), 0.14 * c.S, 0, TAU);
+  ctx.arc(sxp(c, ax, ay), syp(c, ax, ay, H + 5 + g.stageIdx), 0.14 * c.S, 0, TAU);
   ctx.fillStyle = c.ink;
   ctx.fill();
   if (g.stageIdx >= 3) {
