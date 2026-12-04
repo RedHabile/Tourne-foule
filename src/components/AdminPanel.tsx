@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Game } from '../game/engine';
 import type { Leaderboard } from '../useLeaderboard';
-import { BLADES, BLADE_ORDER, CROWD_OPTIONS, PERKS, STAGES, UPGRADES, fmtFull, fmtMoney } from '../game/constants';
+import { BLADES, BLADE_ORDER, CROWD_OPTIONS, STAGES, UPGRADES, fmtFull, fmtMoney } from '../game/constants';
 import { MAX_PORTAL_LEVEL, PORTAL_NAMES } from '../game/portals';
 import { cn } from '../utils/cn';
 import { IconClose, IconGear, IconRefresh, IconWarning } from './icons';
