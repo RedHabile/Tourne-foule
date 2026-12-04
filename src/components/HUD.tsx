@@ -41,9 +41,12 @@ export function HUD({ game, onOpenReopen, onOpenLevels, onOpenRanking, panelVisi
       </button>
 
       <div className="flex-1 min-w-0 sm:hidden flex items-center justify-center">
-        <div className="min-w-[104px] rounded-lg border border-[rgba(var(--ink-rgb),0.22)] bg-[rgba(var(--ink-rgb),0.045)] px-3 py-1.5 text-center tabular">
-          <div className="text-[9px] uppercase tracking-[0.13em] opacity-65 leading-none mb-1">Argent</div>
-          <div className="font-bold text-[17px] leading-none whitespace-nowrap">{fmtMoney(s.money)}</div>
+        <div className="rr-money-display rr-money-mobile tabular">
+          <span className="rr-money-symbol" aria-hidden="true">$</span>
+          <span className="rr-money-copy">
+            <span className="rr-money-label">Trésorerie</span>
+            <strong className="rr-money-value">{fmtMoney(s.money)}</strong>
+          </span>
         </div>
       </div>
       <div className="flex-1 hidden sm:flex items-center justify-center gap-4 md:gap-6 min-w-0">
@@ -66,12 +69,13 @@ export function HUD({ game, onOpenReopen, onOpenLevels, onOpenRanking, panelVisi
             )}
           </button>
         </div>
-        <div className="hidden sm:flex min-w-[118px] md:min-w-[142px] flex-col items-center justify-center rounded-lg border border-[rgba(var(--ink-rgb),0.22)] bg-[rgba(var(--ink-rgb),0.045)] px-3 py-2 leading-tight tabular shrink-0">
-          <div className="text-[9px] md:text-[10px] uppercase tracking-[0.14em] opacity-65 mb-1">Argent</div>
-          <div className="font-bold text-[19px] md:text-[25px] leading-none whitespace-nowrap">{fmtMoney(s.money)}</div>
-          <div className="text-[10px] md:text-[11px] opacity-70 mt-1 whitespace-nowrap">
-            +{fmt(game.incomeShown)} $/s
-          </div>
+        <div className="rr-money-display rr-money-desktop tabular shrink-0">
+          <span className="rr-money-symbol" aria-hidden="true">$</span>
+          <span className="rr-money-copy">
+            <span className="rr-money-label">Trésorerie</span>
+            <strong className="rr-money-value">{fmtMoney(s.money)}</strong>
+            <span className="rr-money-income">+{fmt(game.incomeShown)} $/s</span>
+          </span>
         </div>
       </div>
 
