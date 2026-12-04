@@ -242,7 +242,10 @@ export class Game {
   }
   setAdminUnlocked(v: boolean) {
     this.settings = { ...this.settings, adminUnlocked: v };
-    if (v) this.excludeAdminRun();
+    if (v && this.state.started) this.excludeAdminRun();
+    if (!v && !this.state.started && this.state.rankingExcluded === 'admin') {
+      this.state.rankingExcluded = null;
+    }
     try {
       if (v) localStorage.setItem(ADMIN_KEY, '1');
       else localStorage.removeItem(ADMIN_KEY);
@@ -592,13 +595,17 @@ export class Game {
   returnToMenu() {
     const perks = { ...this.state.perks };
     this.state = { ...defaultState(), perks };
+    this.settings = { ...this.settings, adminUnlocked: false };
     this.stageIdx = 0;
     this.paused = false;
     this.uiDialog = null;
     this.resetRuntime();
     this.toasts = [];
     this.spinEverUsed = false;
-    try { localStorage.removeItem(SAVE_KEY); } catch { /* ignore */ }
+    try {
+      localStorage.removeItem(SAVE_KEY);
+      localStorage.removeItem(ADMIN_KEY);
+    } catch { /* ignore */ }
     this.save();
     this.notify();
   }
