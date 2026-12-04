@@ -223,6 +223,13 @@ export class Game {
       const raw = localStorage.getItem(SAVE_KEY);
       const adminRaw = localStorage.getItem(ADMIN_KEY);
       const saved = raw ? (JSON.parse(raw) as Saved) : {};
+      // One-time cleanup: permanent perks previously granted during admin testing
+      // are removed from every existing browser save after this version is deployed.
+      const perkResetKey = 'tourne-foule-perks-reset-v1';
+      if (localStorage.getItem(perkResetKey) !== '1') {
+        if (saved.state) saved.state.perks = {};
+        localStorage.setItem(perkResetKey, '1');
+      }
       if (adminRaw) saved.settings = { ...(saved.settings ?? {}), adminUnlocked: true };
       return new Game(saved);
     } catch {
@@ -765,6 +772,8 @@ export class Game {
   }
 
   buyPerk(id: string): boolean {
+    // Admin runs can never grant permanent progression, even with free purchases.
+    if (this.adminUnlocked || this.state.rankingExcluded === 'admin') return false;
     const def = PERKS.find((p) => p.id === id);
     if (!def) return false;
     const lvl = this.perk(id);
@@ -948,9 +957,9 @@ export class Game {
     this.state.portalRanks = PORTAL_NAMES.map(() => PORTAL_TIERS.length - 1);
     this.syncPortals(previous);
     this.selectBlade('turbine', true);
-    for (const p of PERKS) this.state.perks[p.id] = p.max;
+    // Permanent perks are intentionally excluded from admin maxing.
     this.save();
-    this.toast('Tout est au maximum', 'Portiques, voies, améliorations et avantages.');
+    this.toast('Améliorations maximisées', 'Portiques, voies et améliorations classiques.');
   }
   adminSetBlade(id: string) {
     if (!(id in BLADES)) return;
@@ -972,11 +981,10 @@ export class Game {
     this.save();
     this.notify();
   }
-  adminSetPerk(id: string, v: number) {
-    const def = PERKS.find((p) => p.id === id);
-    if (!def) return;
+  adminSetPerk(_id: string, _v: number) {
+    // Permanent perks cannot be changed from the admin panel.
     this.excludeAdminRun();
-    this.state.perks[id] = clamp(v, 0, def.max);
+    this.toast('Avantages permanents protégés', 'Ils ne progressent qu’en partie normale.');
     this.notify();
   }
   adminTrigger(kind: string) {
