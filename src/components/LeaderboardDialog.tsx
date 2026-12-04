@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { MAX_NICKNAME_LENGTH } from '../../shared/leaderboard.mjs';
 import { fmtFull } from '../game/constants';
-import type { Game } from '../game/engine';
 import type { RunMode } from '../game/runModes';
 import { readLeaderboard, type Leaderboard, type RankingBoard, type RankedPlayer, type TimedPlayer } from '../useLeaderboard';
 import { IconClose, IconRefresh } from './icons';
@@ -18,7 +17,7 @@ function formatTime(ms: number, en: boolean) {
   return en ? `${seconds}s` : `${seconds} s`;
 }
 
-export function LeaderboardDialog({ game, leaderboard, accessToken, onClose }: { game: Game; leaderboard: Leaderboard; accessToken: string | null; onClose: () => void }) {
+export function LeaderboardDialog({ leaderboard, accessToken, onClose }: { leaderboard: Leaderboard; accessToken: string | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { profile, status, revision, saveName } = leaderboard;
   const [board, setBoard] = useState<RankingBoard | null>(null);
