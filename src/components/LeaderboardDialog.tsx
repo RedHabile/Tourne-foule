@@ -147,7 +147,7 @@ export function LeaderboardDialog({ leaderboard, accessToken, onClose }: { leade
           <div className="rr-rank-profile-meta"><p id="rr-ranking-profile-note">
             {!accessToken ? t('Connecte-toi pour publier tes records.', 'Sign in to publish your records.') : status === 'failed' ? t('Synchronisation en attente. Réessaie dans un instant.', 'Sync pending. Please try again shortly.') : status === 'sending' ? t('Synchronisation des records…', 'Syncing records…') : t('Un compte = une entrée par mode. Seuls les runs terminés sans admin comptent pour les temps.', 'One account = one entry per mode. Only completed runs without admin count for times.')}
           </p>
-          {profile.name && <button type="button" className="rr-text-button" onClick={() => { saveName(''); setName(''); setError(''); }}>{t('Retirer mes records', 'Delete my records')}</button>}</div>
+          {profile.name && accessToken && <button type="button" className="rr-text-button" onClick={() => { saveName(''); setName(''); setError(''); }}>{t('Retirer mes records', 'Delete my records')}</button>}</div>
         </form>
       </div>
     </dialog>
