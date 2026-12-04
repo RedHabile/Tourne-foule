@@ -1,60 +1,48 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  LEADERBOARD_API, MAX_RANKED_SCORE, isLeaderboardMode, isNickname, isProfileToken, normalizeNickname,
-} from '../shared/leaderboard.mjs';
+import { MAX_RANKED_SCORE, isNickname, normalizeNickname } from '../shared/leaderboard.mjs';
 import { SUPABASE_FUNCTION_URL, SUPABASE_PUBLISHABLE_KEY } from './supabaseConfig';
 import type { Game } from './game/engine';
 import type { RunMode } from './game/runModes';
 
-const PROFILE_KEY = 'tournifoule-leaderboard-profile-v1';
+const PROFILE_KEY = 'tournifoule-leaderboard-profile-v2';
 const CONTROL_KEY = 'tournifoule-control-version-v1';
 const CONTROL_URL = 'https://wljkszykftuxujctxbmr.supabase.co/rest/v1/tournifoule_control?id=eq.1&select=reset_version';
-
-type Score = { score: number; mode: RunMode };
-type Profile = Score & { name: string; token: string; remove: boolean };
-export type RankedPlayer = Score & { name: string; id: string; rank: number };
-export type RankingBoard = { entries: RankedPlayer[]; own: RankedPlayer | null; total: number };
+export type RankedPlayer = { name: string; id: string; mode: RunMode; rank: number; score: number };
+export type TimedPlayer = { name: string; id: string; mode: RunMode; rank: number; timeMs: number };
+export type BoardSection<T> = { entries: T[]; own: T | null; total: number };
+export type RankingBoard = {
+  scores: Record<RunMode, BoardSection<RankedPlayer>>;
+  times: Record<RunMode, BoardSection<TimedPlayer>>;
+};
+type Profile = { name: string; token: string; score: number; mode: RunMode; remove: boolean };
+type LocalRecord = { score: number; timeMs: number | null };
 type SyncStatus = 'idle' | 'sending' | 'sent' | 'failed';
+const MODES: RunMode[] = ['express', 'classic', 'marathon'];
 
-const useLocalLeaderboard = import.meta.env.DEV;
-
-function requestHeaders(token: string, json = false): Record<string, string> {
-  const headers: Record<string, string> = {};
-  if (!useLocalLeaderboard) headers.apikey = SUPABASE_PUBLISHABLE_KEY;
-  if (token) headers.Authorization = `Bearer ${token}`;
+function requestHeaders(accessToken: string, json = false): Record<string, string> {
+  const headers: Record<string, string> = { apikey: SUPABASE_PUBLISHABLE_KEY };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   if (json) headers['Content-Type'] = 'application/json';
   return headers;
 }
-
 function readProfile(): Profile {
   try {
-    const data = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? '{}');
+    const data = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? localStorage.getItem('tournifoule-leaderboard-profile-v1') ?? '{}');
     const name = normalizeNickname(data?.name);
-    return {
-      name: isNickname(name) ? name : '',
-      token: isProfileToken(data?.token) ? data.token : '',
-      score: Number.isSafeInteger(data?.score) ? Math.max(0, Math.min(MAX_RANKED_SCORE, data.score)) : 0,
-      mode: isLeaderboardMode(data?.mode) ? data.mode : 'classic',
-      remove: data?.remove === true,
-    };
-  } catch {
-    return { name: '', token: '', score: 0, mode: 'classic', remove: false };
-  }
+    return { name: isNickname(name) ? name : '', token: '', score: Number.isSafeInteger(data?.score) ? Math.max(0, Math.min(MAX_RANKED_SCORE, data.score)) : 0, mode: MODES.includes(data?.mode) ? data.mode : 'classic', remove: false };
+  } catch { return { name: '', token: '', score: 0, mode: 'classic', remove: false }; }
 }
-
-function newToken() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-export async function readLeaderboard(token: string): Promise<RankingBoard> {
-  const endpoint = useLocalLeaderboard ? LEADERBOARD_API : SUPABASE_FUNCTION_URL;
-  const response = await fetch(endpoint, {
-    cache: 'no-store', signal: AbortSignal.timeout(8000),
-    headers: useLocalLeaderboard ? requestHeaders(token) : { apikey: SUPABASE_PUBLISHABLE_KEY, ...(token ? { 'x-device-token': token } : {}) },
-  });
+const emptyRecord = (): Record<RunMode, LocalRecord> => ({
+  express: { score: 0, timeMs: null }, classic: { score: 0, timeMs: null }, marathon: { score: 0, timeMs: null },
+});
+export async function readLeaderboard(accessToken: string): Promise<RankingBoard> {
+  if (!accessToken) throw new Error('account_required');
+  const response = await fetch(SUPABASE_FUNCTION_URL, { cache: 'no-store', signal: AbortSignal.timeout(9000), headers: requestHeaders(accessToken) });
   if (!response.ok) throw new Error('Leaderboard unavailable');
-  const data: RankingBoard = await response.json();
-  if (!Array.isArray(data.entries) || !Number.isSafeInteger(data.total)) throw new Error('Invalid leaderboard');
+  const data = await response.json() as RankingBoard;
+  for (const mode of MODES) {
+    if (!Array.isArray(data?.scores?.[mode]?.entries) || !Array.isArray(data?.times?.[mode]?.entries)) throw new Error('Invalid leaderboard');
+  }
   return data;
 }
 
@@ -64,92 +52,73 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
   const [status, setStatus] = useState<SyncStatus>('idle');
   const [revision, setRevision] = useState(0);
   const current = useRef(profile);
-  const best = useRef<Score>(profile);
+  const records = useRef(emptyRecord());
+  const sent = useRef(new Set<string>());
   const inFlight = useRef(false);
-  const sent = useRef('');
 
   const store = useCallback((next: Profile) => {
     current.current = next;
     setProfile(next);
-    try {
-      localStorage.setItem(PROFILE_KEY, JSON.stringify(next));
-      setProfilePersistent(true);
-    } catch {
-      setProfilePersistent(false);
-    }
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(next)); setProfilePersistent(true); }
+    catch { setProfilePersistent(false); }
   }, []);
 
   const observe = useCallback(() => {
-    if (game.rankedScore > best.current.score) best.current = { score: game.rankedScore, mode: game.mode.id };
+    if (game.state.rankingExcluded || game.adminUnlocked) return;
+    const mode = game.mode.id;
+    const score = game.rankedScore;
+    if (Number.isSafeInteger(score) && score > records.current[mode].score) records.current[mode].score = Math.min(MAX_RANKED_SCORE, score);
+    if (game.state.ended && game.state.stats.playTime > 0) {
+      const timeMs = Math.max(1000, Math.round(game.state.stats.playTime * 1000));
+      const previous = records.current[mode].timeMs;
+      if (previous === null || timeMs < previous) records.current[mode].timeMs = timeMs;
+    }
   }, [game]);
 
-  const checkpoint = useCallback(() => {
+  const sync = useCallback(async () => {
     observe();
     const p = current.current;
-    if (best.current.score <= p.score) return p;
-    const next = { ...p, score: best.current.score, mode: best.current.mode };
-    store(next);
-    return next;
-  }, [observe, store]);
-
-  const sync = useCallback(async () => {
-    const p = checkpoint();
-    if (!accessToken || !p.token || (p.name ? p.score < 1 : !p.remove) || inFlight.current) return;
-    const signature = JSON.stringify([p.token, p.name, p.score, p.mode, p.remove]);
-    if (signature === sent.current) return;
+    if (!accessToken || !p.name || inFlight.current) return;
+    const pending = MODES.map((mode) => {
+      const record = records.current[mode];
+      if (record.score < 1) return null;
+      const signature = JSON.stringify([mode, p.name, record.score, record.timeMs]);
+      return sent.current.has(signature) ? null : { mode, record, signature };
+    }).filter((item): item is { mode: RunMode; record: LocalRecord; signature: string } => item !== null);
+    if (!pending.length) return;
     inFlight.current = true;
     setStatus('sending');
     try {
-      const endpoint = useLocalLeaderboard ? `${LEADERBOARD_API}/me` : SUPABASE_FUNCTION_URL;
-      const method = useLocalLeaderboard ? (p.name ? 'PUT' : 'DELETE') : 'POST';
-      const body = useLocalLeaderboard
-        ? (p.name ? JSON.stringify({ name: p.name, mode: p.mode, score: p.score }) : undefined)
-        : JSON.stringify(p.name
-          ? { action: 'submit', name: p.name, mode: p.mode, score: p.score }
-          : { action: 'delete' });
-      const response = await fetch(endpoint, {
-        method,
-        headers: useLocalLeaderboard ? requestHeaders(p.token, true) : { ...requestHeaders('', true), Authorization: `Bearer ${accessToken}`, 'x-device-token': p.token },
-        body,
-        signal: AbortSignal.timeout(8000),
-        keepalive: true,
-      });
-      if (!response.ok) throw new Error('Could not send score');
-      const result: { own: RankedPlayer | null } = await response.json();
-      if (!('own' in result)) throw new Error('Invalid acknowledgement');
-      sent.current = signature;
-      const latest = current.current;
-      if (latest.token === p.token && latest.name === p.name) {
-        if (!p.name && latest.remove) store({ ...latest, remove: false });
-        else if (result.own && result.own.score > latest.score) {
-          const record = { score: result.own.score, mode: result.own.mode };
-          if (record.score > best.current.score) best.current = record;
-          store({ ...latest, ...record });
-        }
+      for (const item of pending) {
+        const response = await fetch(SUPABASE_FUNCTION_URL, {
+          method: 'POST', headers: requestHeaders(accessToken, true),
+          body: JSON.stringify({ action: 'submit', name: p.name, mode: item.mode, score: item.record.score, finished: item.record.timeMs !== null, timeMs: item.record.timeMs }),
+          signal: AbortSignal.timeout(9000), keepalive: true,
+        });
+        if (!response.ok) throw new Error('Could not send score');
+        sent.current.add(item.signature);
       }
       setStatus('sent');
       setRevision((value) => value + 1);
-    } catch {
-      setStatus('failed');
-    } finally {
-      inFlight.current = false;
-    }
-  }, [checkpoint, store, accessToken]);
+    } catch { setStatus('failed'); }
+    finally { inFlight.current = false; }
+  }, [accessToken, observe]);
 
   const saveName = useCallback((value: string, syncImmediately = true) => {
     const name = normalizeNickname(value);
     if (name && !isNickname(name)) return 'Entre un pseudo de 2 à 20 caractères (lettres ou chiffres, avec espaces, tirets ou points).';
-    const p = checkpoint();
-    if (p.name === name) {
-      if (syncImmediately && name && accessToken) void sync();
-      return null;
-    }
-    const token = p.token || readProfile().token || (name ? newToken() : '');
-    store({ ...p, token, name, remove: !name && !!p.token });
+    const p = current.current;
+    store({ ...p, name, remove: false });
+    sent.current.clear();
     setStatus('idle');
-    if (syncImmediately && accessToken) void sync();
+    if (!name) {
+      records.current = emptyRecord();
+      if (accessToken) void fetch(SUPABASE_FUNCTION_URL, { method: 'POST', headers: requestHeaders(accessToken, true), body: JSON.stringify({ action: 'delete' }) }).then((response) => {
+        if (!response.ok) throw new Error('delete_failed');
+      }).catch(() => setStatus('failed'));
+    } else if (syncImmediately && accessToken) window.setTimeout(() => { void sync(); }, 0);
     return null;
-  }, [checkpoint, store, sync, accessToken]);
+  }, [store, sync, accessToken]);
 
   useEffect(() => {
     let alive = true;
@@ -163,71 +132,48 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
         const previous = Number(localStorage.getItem(CONTROL_KEY));
         if ((Number.isSafeInteger(previous) && previous > 0 && version !== previous) || (!Number.isSafeInteger(previous) && version > 1 && game.state.started)) {
           game.returnToMenu();
-          best.current = { score: 0, mode: 'classic' };
-          sent.current = '';
-          const latest = current.current;
-          const reset = { ...latest, score: 0, mode: 'classic' as RunMode };
-          current.current = reset;
-          setProfile(reset);
-          try { localStorage.setItem(PROFILE_KEY, JSON.stringify(reset)); } catch { setProfilePersistent(false); }
+          records.current = emptyRecord();
+          sent.current.clear();
+          store({ ...current.current, score: 0, mode: 'classic' });
         }
         if (alive) localStorage.setItem(CONTROL_KEY, String(version));
-      } catch { /* a temporary network issue must not interrupt a game */ }
+      } catch { /* Network hiccups must not interrupt a run. */ }
     };
     void checkControl();
-    const timer = window.setInterval(checkControl, 3000);
+    const timer = window.setInterval(checkControl, 5000);
     return () => { alive = false; window.clearInterval(timer); };
-  }, [game]);
+  }, [game, store]);
 
   useEffect(() => {
     const refresh = () => { void sync(); };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key !== PROFILE_KEY) return;
-      const incoming = readProfile();
-      if (incoming.score > best.current.score) best.current = incoming;
-      current.current = incoming;
-      setProfile(incoming);
-    };
     const watchGame = game.subscribe(() => {
       observe();
-      if (accessToken && current.current.name && current.current.score === 0 && best.current.score > 0) refresh();
+      if (game.state.ended) refresh();
     });
-    const onHide = () => { checkpoint(); };
+    const onHide = () => { observe(); refresh(); };
     const timer = window.setInterval(refresh, 5000);
     window.addEventListener('online', refresh);
     window.addEventListener('pagehide', onHide);
-    window.addEventListener('storage', onStorage);
     refresh();
     return () => {
-      watchGame();
-      window.clearInterval(timer);
+      watchGame(); window.clearInterval(timer);
       window.removeEventListener('online', refresh);
       window.removeEventListener('pagehide', onHide);
-      window.removeEventListener('storage', onStorage);
     };
-  }, [game, observe, checkpoint, sync, accessToken]);
+  }, [game, observe, sync, accessToken]);
 
   const adminReset = useCallback(async () => {
     if (!accessToken) throw new Error('Connecte-toi pour effectuer cette action.');
-    const response = await fetch(SUPABASE_FUNCTION_URL, {
-      method: 'POST',
-      headers: { ...requestHeaders('', true), Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ action: 'admin_reset' }),
-      signal: AbortSignal.timeout(12000),
-    });
+    const response = await fetch(SUPABASE_FUNCTION_URL, { method: 'POST', headers: requestHeaders(accessToken, true), body: JSON.stringify({ action: 'admin_reset' }), signal: AbortSignal.timeout(12000) });
     const data = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(data.error === 'admin_only' ? 'Action réservée au compte administrateur.' : 'Réinitialisation impossible.');
-    best.current = { score: 0, mode: 'classic' };
-    sent.current = '';
-    const latest = current.current;
-    const reset = { ...latest, score: 0, mode: 'classic' as RunMode };
-    current.current = reset;
-    setProfile(reset);
-    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(reset)); } catch { setProfilePersistent(false); }
+    records.current = emptyRecord();
+    sent.current.clear();
+    store({ ...current.current, score: 0, mode: 'classic' });
+    setRevision((value) => value + 1);
     return true;
-  }, [accessToken]);
+  }, [accessToken, store]);
 
   return { profile, profilePersistent, saveName, status, sync, revision, adminReset };
 }
-
 export type Leaderboard = ReturnType<typeof useLeaderboard>;
