@@ -41,7 +41,6 @@ export function LeaderboardDialog({ leaderboard, accessToken, onClose }: { leade
     let active = true;
     let fetching = false;
     async function load() {
-      if (!accessToken) { setBoard(null); setUnavailable(false); return; }
       if (fetching) return;
       fetching = true;
       try {
@@ -114,9 +113,7 @@ export function LeaderboardDialog({ leaderboard, accessToken, onClose }: { leade
             </button>
           </div>
 
-          {!accessToken ? (
-            <div className="rr-rank-empty rr-rank-empty-v2"><strong>{t('Connecte-toi pour accéder au classement.', 'Sign in to access the leaderboard.')}</strong><p>{t('Chaque compte possède un seul record par mode, même après reconnexion.', 'Each account has one record per mode, even after signing in again.')}</p></div>
-          ) : unavailable ? (
+          {unavailable ? (
             <div className="rr-rank-empty rr-rank-empty-v2"><strong>{t('Connexion au classement impossible.', 'Could not connect to the leaderboard.')}</strong><p>{t('Actualise pour réessayer.', 'Refresh to try again.')}</p></div>
           ) : !section || entries.length === 0 ? (
             <div className="rr-rank-empty rr-rank-empty-v2"><strong>{t('Aucun record pour ce classement.', 'No records for this board yet.')}</strong><p>{isTime ? t('Termine une partie sans utiliser le panneau admin pour enregistrer ton temps.', 'Finish a run without admin tools to submit your time.') : t('Joue une partie sans utiliser le panneau admin pour apparaître ici.', 'Play a run without admin tools to appear here.')}</p></div>
