@@ -35,9 +35,8 @@ function readProfile(): Profile {
 const emptyRecord = (): Record<RunMode, LocalRecord> => ({
   express: { score: 0, timeMs: null }, classic: { score: 0, timeMs: null }, marathon: { score: 0, timeMs: null },
 });
-export async function readLeaderboard(accessToken: string): Promise<RankingBoard> {
-  if (!accessToken) throw new Error('account_required');
-  const response = await fetch(SUPABASE_FUNCTION_URL, { cache: 'no-store', signal: AbortSignal.timeout(9000), headers: requestHeaders(accessToken) });
+export async function readLeaderboard(accessToken: string | null): Promise<RankingBoard> {
+  const response = await fetch(SUPABASE_FUNCTION_URL, { cache: 'no-store', signal: AbortSignal.timeout(9000), headers: requestHeaders(accessToken ?? '') });
   if (!response.ok) throw new Error('Leaderboard unavailable');
   const data = await response.json() as RankingBoard;
   for (const mode of MODES) {
