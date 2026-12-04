@@ -46,7 +46,7 @@ export function plazaProps(ctx: CanvasRenderingContext2D, c: Cam, g: Game): Prop
   };
 
   prop(x, y, () => drawFountain(ctx, c, colors, x, y, r, t));
-  prop(x + 2.05, y + 1.33, () => drawBench(ctx, c, colors, x + 2.05, y + 1.33));
+  prop(x + 3.35, y + 0.05, () => drawBench(ctx, c, colors, x + 3.35, y + 0.05));
   prop(cafeX, cafeY, () => drawCafe(ctx, c, colors, cafeX, cafeY, t));
   prop(cafeX + 3.12, cafeY - 0.02, () => drawTerrace(ctx, c, colors, cafeX + 3.12, cafeY - 0.02, t));
   const bedY = g.W + 3.15;
