@@ -2,11 +2,23 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { MAX_NICKNAME_LENGTH } from '../../shared/leaderboard.mjs';
 import { fmtFull } from '../game/constants';
 import type { Game } from '../game/engine';
-import { getRunMode } from '../game/runModes';
-import { readLeaderboard, type Leaderboard, type RankingBoard } from '../useLeaderboard';
+import type { RunMode } from '../game/runModes';
+import { readLeaderboard, type Leaderboard, type RankingBoard, type RankedPlayer, type TimedPlayer } from '../useLeaderboard';
 import { IconClose, IconRefresh } from './icons';
 
-export function LeaderboardDialog({ game, leaderboard, onClose }: { game: Game; leaderboard: Leaderboard; onClose: () => void }) {
+const MODES: RunMode[] = ['express', 'classic', 'marathon'];
+const modeLabel = (mode: RunMode, en: boolean) => ({ express: en ? 'Express' : 'Express', classic: en ? 'Classic' : 'Classique', marathon: 'Marathon' })[mode];
+function formatTime(ms: number, en: boolean) {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const hours = Math.floor(total / 3600);
+  const minutes = Math.floor((total % 3600) / 60);
+  const seconds = total % 60;
+  if (hours) return en ? `${hours}h ${minutes}m ${seconds}s` : `${hours} h ${minutes} min ${seconds} s`;
+  if (minutes) return en ? `${minutes}m ${seconds}s` : `${minutes} min ${seconds} s`;
+  return en ? `${seconds}s` : `${seconds} s`;
+}
+
+export function LeaderboardDialog({ game, leaderboard, accessToken, onClose }: { game: Game; leaderboard: Leaderboard; accessToken: string | null; onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { profile, status, revision, saveName } = leaderboard;
   const [board, setBoard] = useState<RankingBoard | null>(null);
@@ -14,6 +26,11 @@ export function LeaderboardDialog({ game, leaderboard, onClose }: { game: Game; 
   const [refresh, setRefresh] = useState(0);
   const [name, setName] = useState(profile.name);
   const [error, setError] = useState('');
+  const [mode, setMode] = useState<RunMode>('classic');
+  const [kind, setKind] = useState<'scores' | 'times'>('scores');
+  const [language, setLanguage] = useState<'fr' | 'en'>(() => navigator.language.toLowerCase().startsWith('en') ? 'en' : 'fr');
+  const en = language === 'en';
+  const t = (fr: string, english: string) => en ? english : fr;
 
   useEffect(() => {
     const modal = dialog.current;
@@ -25,125 +42,116 @@ export function LeaderboardDialog({ game, leaderboard, onClose }: { game: Game; 
     let active = true;
     let fetching = false;
     async function load() {
+      if (!accessToken) { setBoard(null); setUnavailable(false); return; }
       if (fetching) return;
       fetching = true;
       try {
-        const next = await readLeaderboard(profile.token);
-        if (active) {
-          setBoard(next);
-          setUnavailable(false);
-        }
-      } catch {
-        if (active) setUnavailable(true);
-      } finally {
-        fetching = false;
-      }
+        const next = await readLeaderboard(accessToken);
+        if (active) { setBoard(next); setUnavailable(false); }
+      } catch { if (active) setUnavailable(true); }
+      finally { fetching = false; }
     }
     void load();
-    const interval = window.setInterval(load, 5000);
-    return () => {
-      active = false;
-      window.clearInterval(interval);
-    };
-  }, [profile.token, refresh, revision]);
+    const interval = window.setInterval(load, 12000);
+    return () => { active = false; window.clearInterval(interval); };
+  }, [accessToken, refresh, revision]);
 
+  useEffect(() => { setName(profile.name); }, [profile.name]);
   function onSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!name.trim()) {
-      setError('Entre un pseudo avant de l\u2019enregistrer.');
-      return;
-    }
+    if (!name.trim()) { setError(t('Entre un pseudo avant de l’enregistrer.', 'Enter a nickname before saving.')); return; }
+    if (!accessToken) { setError(t('Connecte-toi pour enregistrer ton classement.', 'Sign in to save your leaderboard records.')); return; }
     const message = saveName(name);
     setError(message ?? '');
     if (!message) setName(name.trim());
   }
 
-  const own = board?.own;
-  const local = Math.max(game.rankedScore, profile.score, own?.score ?? 0);
-  const durationMultiplier = 1 + Math.min(1, Math.max(0, game.state.stats.playTime) / 7200);
+  const section = board?.[kind][mode];
+  const own = section?.own;
+  const entries = (section?.entries ?? []) as (RankedPlayer | TimedPlayer)[];
+  const isTime = kind === 'times';
 
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="rr-ranking-title"
-      className="rr-rank-dialog"
+    <dialog ref={dialog} aria-labelledby="rr-ranking-title" className="rr-rank-dialog rr-rank-dialog-v2"
       onCancel={(event) => { event.preventDefault(); onClose(); }}
-      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}
-    >
+      onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <div className="rr-rank-body">
-        <header className="rr-rank-header">
-          <div>
-            <p className="rr-rank-kicker">TourniFoule / Registre des entr&eacute;es</p>
-            <h2 id="rr-ranking-title" className="font-serif-d">Classement des joueurs</h2>
-            <p>Le score combine les admissions et le temps de jeu. Ton multiplicateur actuel : <strong>×{durationMultiplier.toFixed(2).replace('.', ',')}</strong> (maximum ×2 après 2 h).</p>
+        <header className="rr-rank-header rr-rank-header-v2">
+          <div className="min-w-0">
+            <p className="rr-rank-kicker">TOURNIFOULE <span> / {t('TABLEAU DES RECORDS', 'RECORDS BOARD')}</span></p>
+            <h2 id="rr-ranking-title" className="font-serif-d">{t('Classement', 'Leaderboard')}</h2>
+            <p>{t('Les meilleurs joueurs de chaque mode.', 'The top players in every game mode.')}</p>
           </div>
-          <button autoFocus type="button" className="icon-btn shrink-0" aria-label="Fermer le classement" onClick={onClose}>
-            <IconClose size={17} />
-          </button>
+          <div className="rr-rank-header-actions">
+            <div className="rr-rank-language" aria-label="Language">
+              <button type="button" aria-pressed={!en} className={!en ? 'active' : ''} onClick={() => setLanguage('fr')}>FR</button>
+              <button type="button" aria-pressed={en} className={en ? 'active' : ''} onClick={() => setLanguage('en')}>EN</button>
+            </div>
+            <button autoFocus type="button" className="icon-btn shrink-0" aria-label={t('Fermer le classement', 'Close leaderboard')} onClick={onClose}><IconClose size={17} /></button>
+          </div>
         </header>
 
-        <section aria-label="Scores en ligne" className="rr-rank-results">
-          <div className="rr-rank-toolbar">
+        <section aria-label={t('Classements en ligne', 'Online leaderboards')} className="rr-rank-results rr-rank-results-v2">
+          <div className="rr-rank-toolbar rr-rank-toolbar-v2">
             <span aria-live="polite">
-              {unavailable ? 'Serveur indisponible' : board
-                ? `${fmtFull(board.total)} joueur${board.total > 1 ? 's class\u00e9s' : ' class\u00e9'}` : 'Chargement du classement\u2026'}
+              {!accessToken ? t('Connexion requise', 'Sign-in required') : unavailable ? t('Serveur indisponible', 'Server unavailable') : board
+                ? `${fmtFull(section?.total ?? 0)} ${t('joueurs classés', 'ranked players')}` : t('Chargement…', 'Loading…')}
             </span>
-            <button type="button" className="rr-rank-text-action" onClick={() => { void leaderboard.sync(); setRefresh((value) => value + 1); }}>
-              <IconRefresh size={14} /> Actualiser
+            <button type="button" className="rr-rank-text-action" onClick={() => { void leaderboard.sync(); setRefresh((value) => value + 1); }}><IconRefresh size={14} /> {t('Actualiser', 'Refresh')}</button>
+          </div>
+
+          <div className="rr-rank-mode-tabs" role="group" aria-label={t('Mode de jeu', 'Game mode')}>
+            {MODES.map((item) => <button key={item} type="button" className={mode === item ? 'active' : ''} aria-pressed={mode === item} onClick={() => setMode(item)}>
+              <span>{modeLabel(item, en)}</span><small>{item === 'express' ? t('Rapide', 'Quick') : item === 'classic' ? t('Équilibré', 'Balanced') : t('Longue partie', 'Long run')}</small>
+            </button>)}
+          </div>
+
+          <div className="rr-rank-kind-tabs" role="tablist" aria-label={t('Type de classement', 'Leaderboard type')}>
+            <button type="button" role="tab" aria-selected={!isTime} className={!isTime ? 'active' : ''} onClick={() => setKind('scores')}>
+              <span>🏆</span>{t('Meilleurs scores', 'Highest scores')}
+            </button>
+            <button type="button" role="tab" aria-selected={isTime} className={isTime ? 'active' : ''} onClick={() => setKind('times')}>
+              <span>⏱</span>{t('Temps les plus rapides', 'Fastest times')}
             </button>
           </div>
 
-          {board && board.entries.length > 0 ? (
-            <div className="rr-rank-table-scroll" tabIndex={0}>
-              <table className="rr-rank-table">
-                <thead><tr><th scope="col">Rang</th><th scope="col">Joueur</th><th scope="col">Points de classement</th></tr></thead>
+          {!accessToken ? (
+            <div className="rr-rank-empty rr-rank-empty-v2"><strong>{t('Connecte-toi pour accéder au classement.', 'Sign in to access the leaderboard.')}</strong><p>{t('Chaque compte possède un seul record par mode, même après reconnexion.', 'Each account has one record per mode, even after signing in again.')}</p></div>
+          ) : unavailable ? (
+            <div className="rr-rank-empty rr-rank-empty-v2"><strong>{t('Connexion au classement impossible.', 'Could not connect to the leaderboard.')}</strong><p>{t('Actualise pour réessayer.', 'Refresh to try again.')}</p></div>
+          ) : !section || entries.length === 0 ? (
+            <div className="rr-rank-empty rr-rank-empty-v2"><strong>{t('Aucun record pour ce classement.', 'No records for this board yet.')}</strong><p>{isTime ? t('Termine une partie sans utiliser le panneau admin pour enregistrer ton temps.', 'Finish a run without admin tools to submit your time.') : t('Joue une partie sans utiliser le panneau admin pour apparaître ici.', 'Play a run without admin tools to appear here.')}</p></div>
+          ) : (
+            <div className="rr-rank-table-scroll rr-rank-table-scroll-v2" tabIndex={0}>
+              <table className="rr-rank-table rr-rank-table-v2">
+                <thead><tr><th scope="col">#</th><th scope="col">{t('Joueur', 'Player')}</th><th scope="col">{isTime ? t('Temps', 'Time') : t('Score', 'Score')}</th></tr></thead>
                 <tbody>
-                  {board.entries.map((player) => (
+                  {entries.map((player) => (
                     <tr key={player.id} className={player.id === own?.id ? 'is-self' : undefined}>
-                      <td><span className="rr-rank-index">{player.rank.toString().padStart(2, '0')}</span></td>
-                      <th scope="row">
-                        <strong>{player.name}</strong>
-                        <small>{getRunMode(player.mode).name}{player.id === own?.id ? ' \u00b7 Toi' : ''}</small>
-                      </th>
-                      <td className="tabular">{fmtFull(player.score)}</td>
+                      <td><span className="rr-rank-index">{String(player.rank).padStart(2, '0')}</span></td>
+                      <th scope="row"><strong>{player.name}</strong><small>{player.id === own?.id ? t('Toi', 'You') : modeLabel(player.mode, en)}</small></th>
+                      <td className="tabular">{isTime ? formatTime((player as TimedPlayer).timeMs, en) : fmtFull((player as RankedPlayer).score)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
-          ) : (
-            <div className="rr-rank-empty" role="status">
-              <strong>{unavailable ? 'Connexion au classement impossible.' : board ? 'Aucun joueur class\u00e9 pour le moment.' : 'Recherche des scores en ligne.'}</strong>
-              <p>{unavailable ? 'Ton record reste sur cet appareil. Actualise pour r\u00e9essayer.' : board ? 'Enregistre ton pseudo et joue pour apparaître dans le classement.' : 'Les scores viennent du serveur partag\u00e9.'}</p>
-            </div>
           )}
-          <p className="rr-rank-local tabular">
-            <span>Ton score pondéré : <strong>{fmtFull(local)}</strong></span>
-            {own && <span>Ton rang : <strong>#{fmtFull(own.rank)}</strong></span>}
-          </p>
+          {own && <p className="rr-rank-local rr-rank-local-v2"><span>{t('Ton rang', 'Your rank')} <strong>#{own.rank}</strong></span><span>{t('Record du mode', 'Mode record')} <strong>{isTime ? formatTime((own as TimedPlayer).timeMs, en) : fmtFull((own as RankedPlayer).score)}</strong></span></p>}
         </section>
 
-        <form className="rr-rank-profile" onSubmit={onSave}>
-          <label htmlFor="rr-ranking-pseudo">Ton pseudo sur cet appareil</label>
+        <form className="rr-rank-profile rr-rank-profile-v2" onSubmit={onSave}>
+          <label htmlFor="rr-ranking-pseudo">{t('Ton pseudo public', 'Your public nickname')}</label>
           <div className="rr-rank-profile-row">
-            <input
-              id="rr-ranking-pseudo" className="rr-nickname-input" type="text" maxLength={MAX_NICKNAME_LENGTH} autoComplete="nickname"
-              value={name} onChange={(event) => { setName(event.target.value); setError(''); }} placeholder="Ton pseudo"
-              aria-describedby="rr-ranking-profile-note"
-            />
-            <button type="submit" className="btn-primary rounded-md px-3 py-2 text-[12px] font-semibold">Enregistrer</button>
+            <input id="rr-ranking-pseudo" className="rr-nickname-input" type="text" maxLength={MAX_NICKNAME_LENGTH} autoComplete="nickname"
+              value={name} onChange={(event) => { setName(event.target.value); setError(''); }} placeholder={t('Choisis ton pseudo', 'Choose a nickname')} aria-describedby="rr-ranking-profile-note" />
+            <button type="submit" className="btn-primary rounded-md px-3 py-2 text-[12px] font-semibold">{t('Enregistrer', 'Save')}</button>
           </div>
           {error && <p role="alert" className="rr-player-error">{error}</p>}
-          <div className="rr-rank-profile-meta">
-            <p id="rr-ranking-profile-note">
-              {game.state.rankingExcluded === 'legacy' ? 'Pour classer une ancienne sauvegarde, lance une nouvelle partie.'
-                : game.state.rankingExcluded === 'admin' ? 'Cette partie avec admin n\u2019est pas class\u00e9e.'
-                  : status === 'failed' ? 'Envoi en attente. Ton record est conserv\u00e9 sur cet appareil.'
-                    : status === 'sending' ? 'Synchronisation du record\u2026'
-                      : 'Seuls les scores des parties sans admin sont publi\u00e9s.'}
-            </p>
-            {profile.name && <button type="button" className="rr-text-button" onClick={() => { saveName(''); setName(''); setError(''); }}>Retirer mon score</button>}
-          </div>
+          <div className="rr-rank-profile-meta"><p id="rr-ranking-profile-note">
+            {!accessToken ? t('Connecte-toi pour publier tes records.', 'Sign in to publish your records.') : status === 'failed' ? t('Synchronisation en attente. Réessaie dans un instant.', 'Sync pending. Please try again shortly.') : status === 'sending' ? t('Synchronisation des records…', 'Syncing records…') : t('Un compte = une entrée par mode. Seuls les runs terminés sans admin comptent pour les temps.', 'One account = one entry per mode. Only completed runs without admin count for times.')}
+          </p>
+          {profile.name && <button type="button" className="rr-text-button" onClick={() => { saveName(''); setName(''); setError(''); }}>{t('Retirer mes records', 'Delete my records')}</button>}</div>
         </form>
       </div>
     </dialog>
