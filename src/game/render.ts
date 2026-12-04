@@ -361,9 +361,8 @@ function pseudo(n: number): number {
 
 function drawBackground(ctx: CanvasRenderingContext2D, c: Cam, g: Game) {
   const st = g.stageIdx;
-  if (st === 0) return;
   const { W, D, H } = buildingDims(g);
-  const count = Math.min(20, 2 + st * 2);
+  const count = Math.min(20, 4 + st * 2);
   const boxes: BBox[] = [];
   for (let i = 0; i < count; i++) {
     const far = i % 3 === 0;
