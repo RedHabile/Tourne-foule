@@ -83,8 +83,12 @@ function GameShell() {
   const [adminOpen, setAdminOpen] = useState(false);
 
   useEffect(() => {
-    game.setAdminUnlocked(account.isAdmin);
-    if (!account.isAdmin) setAdminOpen(false);
+    // Admin permission does not automatically activate admin mode.
+    // Admins can still open the panel explicitly; normal runs stay eligible.
+    if (!account.isAdmin) {
+      setAdminOpen(false);
+      game.setAdminUnlocked(false);
+    }
   }, [game, account.isAdmin]);
   const returnFromRanking = useRef<typeof game.uiDialog>(null);
 
