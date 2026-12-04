@@ -46,7 +46,11 @@ export function plazaProps(ctx: CanvasRenderingContext2D, c: Cam, g: Game): Prop
   };
 
   prop(x, y, () => drawFountain(ctx, c, colors, x, y, r, t));
-  prop(x + 3.35, y + 0.05, () => drawBench(ctx, c, colors, x + 3.35, y + 0.05));
+  // Keep the bench outside the fountain's full projected footprint. Its old
+  // position overlapped the basin/water at common camera scales on tablet screens.
+  const benchX = x + r * 2.15 + 1.15;
+  const benchY = y + 0.18;
+  prop(benchX, benchY, () => drawBench(ctx, c, colors, benchX, benchY));
   prop(cafeX, cafeY, () => drawCafe(ctx, c, colors, cafeX, cafeY, t));
   prop(cafeX + 3.12, cafeY - 0.02, () => drawTerrace(ctx, c, colors, cafeX + 3.12, cafeY - 0.02, t));
   const bedY = g.W + 3.15;
