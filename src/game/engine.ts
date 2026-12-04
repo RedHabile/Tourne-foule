@@ -221,7 +221,6 @@ export class Game {
   static create(): Game {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      const adminRaw = localStorage.getItem(ADMIN_KEY);
       const saved = raw ? (JSON.parse(raw) as Saved) : {};
       // One-time cleanup: permanent perks previously granted during admin testing
       // are removed from every existing browser save after this version is deployed.
@@ -230,7 +229,9 @@ export class Game {
         if (saved.state) saved.state.perks = {};
         localStorage.setItem(perkResetKey, '1');
       }
-      if (adminRaw) saved.settings = { ...(saved.settings ?? {}), adminUnlocked: true };
+      // Admin access is granted by the signed-in account, never by a stale local flag.
+      saved.settings = { ...(saved.settings ?? {}), adminUnlocked: false };
+      localStorage.removeItem(ADMIN_KEY);
       return new Game(saved);
     } catch {
       /* ignore corrupted save */
@@ -527,6 +528,7 @@ export class Game {
   }
   start() {
     if (this.state.started) return;
+    if (this.adminUnlocked) this.excludeAdminRun();
     this.state.started = true;
     this.state.tutorialStep = 'turn';
     this.paused = false;
