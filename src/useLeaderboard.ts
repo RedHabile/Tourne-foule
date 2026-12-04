@@ -64,7 +64,7 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
   }, []);
 
   const observe = useCallback(() => {
-    if (game.state.rankingExcluded || game.adminUnlocked) return;
+    if (game.state.rankingExcluded) return;
     const mode = game.mode.id;
     const score = game.rankedScore;
     if (Number.isSafeInteger(score) && score > records.current[mode].score) records.current[mode].score = Math.min(MAX_RANKED_SCORE, score);
