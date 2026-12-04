@@ -194,19 +194,8 @@ export function AdminPanel({ game, leaderboard, onClose }: { game: Game; leaderb
                   </div>
                 ))}
               </div>
-              <div className="pt-2 text-[11px] font-semibold uppercase tracking-[0.12em] opacity-65">Avantages permanents</div>
-              <div className="space-y-1.5">
-                {PERKS.map((p) => (
-                  <div key={p.id} className="rounded-lg border border-[rgba(var(--ink-rgb),0.2)] px-3 py-2 flex items-center gap-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-[13px] truncate">{p.name}</div>
-                      <div className="text-[11px] opacity-65 tabular">Rang {game.perk(p.id)} / {p.max}</div>
-                    </div>
-                    <ABtn onClick={() => game.adminSetPerk(p.id, game.perk(p.id) - 1)}>−</ABtn>
-                    <ABtn onClick={() => game.adminSetPerk(p.id, game.perk(p.id) + 1)}>+</ABtn>
-                    <ABtn onClick={() => game.adminSetPerk(p.id, p.max)}>MAX</ABtn>
-                  </div>
-                ))}
+              <div className="rounded-lg border border-[rgba(var(--ink-rgb),0.2)] px-3 py-3 text-[12px] leading-relaxed opacity-75">
+                Les avantages permanents sont réservés aux parties normales. Le mode admin ne peut ni les acheter, ni les modifier, ni les débloquer.
               </div>
             </>
           )}
