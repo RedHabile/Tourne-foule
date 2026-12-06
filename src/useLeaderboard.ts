@@ -66,7 +66,7 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
     if (game.state.rankingExcluded) return;
     const mode = game.mode.id;
     const score = game.rankedScore;
-    if (Number.isSafeInteger(score) && score > records.current[mode].score) records.current[mode].score = Math.min(MAX_RANKED_SCORE, score);
+    if (Number.isSafeInteger(score) && score > records.current[mode].score) records.current[mode].score = score;
     if (game.state.ended && game.state.stats.playTime > 0) {
       const timeMs = Math.max(1000, Math.round(game.state.stats.playTime * 1000));
       const previous = records.current[mode].timeMs;
