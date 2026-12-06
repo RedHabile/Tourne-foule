@@ -258,9 +258,8 @@ export class Game {
   }
 
   get rankedScore() {
-    // Long sessions count more in the online ranking: +50% per hour, capped at x2 after 2h.
-    const durationMultiplier = 1 + Math.min(1, Math.max(0, this.state.stats.playTime) / 7200);
-    return Math.floor(this.state.rankedAdmissions * durationMultiplier);
+    // The online score is the number of people admitted during this run only.
+    return this.state.rankedAdmissions;
   }
 
   private excludeAdminRun() {
@@ -805,6 +804,7 @@ export class Game {
     s.contract = contractId;
     s.money = 0;
     s.runAdmitted = 0;
+    s.rankedAdmissions = 0;
     s.upgrades = { ...defaultState().upgrades, doorSize: clamp(this.perk('mason'), 0, 8), portals: clamp(this.perk('architect'), 0, 2) };
     s.portalRanks = PORTAL_NAMES.map(() => 0);
     s.blade = 'straight';
