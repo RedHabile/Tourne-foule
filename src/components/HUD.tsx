@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Game } from '../game/engine';
 import { GAME_NAME } from '../game/brand';
-import { HUMANITY, STAGES, clamp, fmt, fmtFull, fmtMoney } from '../game/constants';
+import { HUMANITY, STAGES, clamp, fmt, fmtMoney } from '../game/constants';
 import { cn } from '../utils/cn';
 import { IconMoon, IconMute, IconPanel, IconPause, IconPlay, IconRefresh, IconSound, IconSun, IconTrophy } from './icons';
 
