@@ -122,8 +122,8 @@ export function LeaderboardDialog({ leaderboard, accessToken, onClose }: { leade
               <table className="rr-rank-table rr-rank-table-v2">
                 <thead><tr><th scope="col">#</th><th scope="col">{t('Joueur', 'Player')}</th><th scope="col">{isTime ? t('Temps', 'Time') : t('Score', 'Score')}</th></tr></thead>
                 <tbody>
-                  {entries.map((player) => (
-                    <tr key={player.id} className={player.id === own?.id ? 'is-self' : undefined}>
+                  {entries.map((player, index) => (
+                    <tr key={player.id} className={[`rr-rank-row-in rr-rank-row-rank-${Math.min(player.rank, 3)}`, player.id === own?.id ? 'is-self' : ''].filter(Boolean).join(' ')} style={{ animationDelay: `${Math.min(index, 24) * 24}ms` }}>
                       <td><span className="rr-rank-index">{String(player.rank).padStart(2, '0')}</span></td>
                       <th scope="row"><strong>{player.name}</strong><small>{player.id === own?.id ? t('Toi', 'You') : modeLabel(player.mode, en)}</small></th>
                       <td className="tabular">{isTime ? formatTime((player as TimedPlayer).timeMs, en) : fmtFull((player as RankedPlayer).score)}</td>
