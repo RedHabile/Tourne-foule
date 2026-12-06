@@ -125,14 +125,11 @@ export const UPGRADES: UpgradeDef[] = [
     name: 'Maintenance intelligente',
     desc: 'Réduit les pannes, puis installe une réparation automatique. Au niveau maximal, les portiques ne tombent plus en panne.',
     effect: (l) => {
-      if (l === 0) return 'Maintenance standard';
-      if (l === 1) return 'Pannes 25 % moins fréquentes';
-      if (l === 2) return 'Pannes 45 % moins fréquentes';
-      if (l === 3) return 'Pannes 60 % moins fréquentes · réparation assistée';
-      if (l === 4) return 'Réparation automatique';
-      if (l === 5) return 'Pannes 75 % moins fréquentes';
-      if (l === 6) return 'Pannes 90 % moins fréquentes';
-      return 'Aucune panne';
+      const repairTimes = [26, 22, 18, 14, 10, 6, 3];
+      if (l === 0) return 'Réparation auto en 26 s';
+      if (l === 7) return 'Aucune panne';
+      const rarity = [0, 25, 45, 60, 75, 90, 90][l] ?? 90;
+      return `Pannes ${rarity} % moins fréquentes · réparation en ${repairTimes[l]} s`;
     },
     base: 900,
     growth: 2.65,

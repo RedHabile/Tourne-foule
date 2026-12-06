@@ -774,3 +774,32 @@ input[type="range"] {
   .rr-rank-table-v2 tbody tr.rr-rank-row-in,
   .rr-shop-tab.is-active { animation: none !important; }
 }
+
+
+/* Maintenance alert: clear countdown and a restrained mechanical pulse. */
+.rr-jam-panel {
+  animation: rr-jam-enter 360ms cubic-bezier(.2,.8,.2,1) both;
+  transform-origin: top center;
+}
+.rr-jam-indicator {
+  animation: rr-jam-pulse 1.6s ease-in-out infinite;
+}
+.rr-jam-repair-button {
+  transition: transform 160ms ease, box-shadow 160ms ease, background-color 160ms ease;
+}
+.rr-jam-repair-button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 5px 14px -8px rgba(var(--ink-rgb),.7);
+}
+.rr-jam-repair-button:active { transform: scale(.96); }
+@keyframes rr-jam-enter {
+  from { opacity: 0; transform: translate(-50%,-9px) scale(.98); }
+  to { opacity: 1; transform: translate(-50%,0) scale(1); }
+}
+@keyframes rr-jam-pulse {
+  0%,100% { opacity: .58; transform: scale(.92); }
+  50% { opacity: 1; transform: scale(1.08); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr-jam-panel, .rr-jam-indicator { animation: none !important; }
+}

@@ -138,7 +138,7 @@ function GameShell() {
             <div className="min-w-0">
               <div className="font-serif-d font-bold text-[16px] leading-none">Panne : portique {game.portalLayout[game.jam.portal]?.name} bloqué</div>
               <div className="text-[12px] opacity-75 mt-1">
-                Cliquez sur la porte pour réparer · {game.jam.effort}/{game.jam.need} · réparation auto dans {Math.ceil(game.jam.remaining)} s
+                Réparation automatique dans <strong className="tabular">{Math.ceil(game.jam.remaining)} s</strong>
               </div>
             </div>
             <button type="button" className="btn-primary rounded-lg px-3 py-2 text-[13px] font-semibold shrink-0" onClick={() => game.repairJam()}>

@@ -846,33 +846,27 @@ export class Game {
     if (this.jam) {
       this.jam.remaining -= dt;
       this.jamFlash = Math.max(0, this.jamFlash - dt);
-      if (maintenance >= 4) {
-        this.jam.effort += dt * 2.5;
-        if (this.jam.effort >= this.jam.need) {
-          this.finishJam(true);
-          return;
-        }
-      } else if (maintenance >= 3) {
-        this.jam.effort += dt * 0.65;
-      }
+      // Intelligent maintenance shortens the automatic repair countdown at every level.
       if (this.jam.remaining <= 0) this.finishJam(true);
       return;
     }
     this.nextJam -= dt;
     if (this.nextJam <= 0) {
       const level = this.stageIdx;
+      const repairSeconds = [26, 22, 18, 14, 10, 6, 3][maintenance] ?? 3;
       this.jam = {
         portal: Math.floor(Math.random() * this.portals),
         effort: 0,
         need: Math.max(1, 3 + Math.min(3, level) - (maintenance >= 2 ? 1 : 0)),
-        remaining: 26,
+        remaining: repairSeconds,
       };
       this.jamFlash = 1;
       this.omegaHand = 0;
       this.audio.thud();
       this.toast('Panne ! La porte est bloquée', 'Cliquez sur la porte (ou sur Réparer) pour la remettre en marche.');
       this.burst(0, this.portalY(this.jam.portal), this.doorH + 1, 'spark', 10);
-      const intervalBonus = maintenance === 0 ? 1 : maintenance === 1 ? 1.33 : maintenance === 2 ? 1.8 : maintenance === 3 ? 2.5 : maintenance === 4 ? 3.2 : maintenance === 5 ? 4 : 5.5;
+      // Higher maintenance levels make failures increasingly rare.
+      const intervalBonus = [1, 1.33, 1.8, 2.5, 4, 10, 0][maintenance] ?? 10;
       this.nextJam = rand(45, 80) * intervalBonus;
       this.notify();
     }
