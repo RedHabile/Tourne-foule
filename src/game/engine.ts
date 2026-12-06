@@ -83,6 +83,7 @@ export function defaultState(): GameState {
     humanityIn: 0,
     runAdmitted: 0,
     rankedAdmissions: 0,
+    rankedScoreVersion: 2,
     rankingExcluded: null,
     spin: 0,
     upgrades: { promotion: 0, fees: 0, gears: 0, auto: 0, doorSize: 0, portals: 0, exit: 0, blades: 0, groups: 0, maintenance: 0 },
@@ -190,10 +191,12 @@ export class Game {
       const src = saved.state;
       Object.assign(s, src);
       const tracked = typeof src.rankedAdmissions === 'number' && Number.isFinite(src.rankedAdmissions);
-      s.rankedAdmissions = tracked ? clamp(src.rankedAdmissions!, 0, HUMANITY) : 0;
-      s.rankingExcluded = src.rankingExcluded === 'admin' || src.rankingExcluded === 'legacy'
-        ? src.rankingExcluded
-        : src.started && !tracked ? 'legacy' : null;
+      const currentScoreVersion = src.rankedScoreVersion === 2;
+      s.rankedAdmissions = tracked ? Math.max(0, src.rankedAdmissions!) : 0;
+      s.rankedScoreVersion = currentScoreVersion ? 2 : 1;
+      s.rankingExcluded = src.rankingExcluded === 'admin'
+        ? 'admin'
+        : src.rankingExcluded === 'legacy' || (src.started && (!tracked || !currentScoreVersion)) ? 'legacy' : null;
       s.mode = getRunMode(src.mode).id;
       s.tutorialStep = src.tutorialStep && ['turn', 'admit', 'upgrade', 'done'].includes(src.tutorialStep) ? src.tutorialStep : null;
       s.upgrades = { ...defaultState().upgrades, ...(src.upgrades ?? {}), doorSize: clamp(src.upgrades?.doorSize ?? 0, 0, 8) };
@@ -258,9 +261,8 @@ export class Game {
   }
 
   get rankedScore() {
-    // Long sessions count more in the online ranking: +50% per hour, capped at x2 after 2h.
-    const durationMultiplier = 1 + Math.min(1, Math.max(0, this.state.stats.playTime) / 7200);
-    return Math.floor(this.state.rankedAdmissions * durationMultiplier);
+    // The online score is the number of people admitted during this run only.
+    return this.state.rankedAdmissions;
   }
 
   private excludeAdminRun() {
@@ -529,6 +531,9 @@ export class Game {
   start() {
     if (this.state.started) return;
     if (this.adminUnlocked) this.excludeAdminRun();
+    this.state.rankedAdmissions = 0;
+    this.state.rankedScoreVersion = 2;
+    if (this.state.rankingExcluded === 'legacy') this.state.rankingExcluded = null;
     this.state.started = true;
     this.state.tutorialStep = 'turn';
     this.paused = false;
@@ -805,6 +810,9 @@ export class Game {
     s.contract = contractId;
     s.money = 0;
     s.runAdmitted = 0;
+    s.rankedAdmissions = 0;
+    s.rankedScoreVersion = 2;
+    if (s.rankingExcluded === 'legacy') s.rankingExcluded = null;
     s.upgrades = { ...defaultState().upgrades, doorSize: clamp(this.perk('mason'), 0, 8), portals: clamp(this.perk('architect'), 0, 2) };
     s.portalRanks = PORTAL_NAMES.map(() => 0);
     s.blade = 'straight';
@@ -1492,7 +1500,7 @@ export class Game {
     this.state.humanityIn += p.value;
     this.state.runAdmitted += p.value;
     if (!this.state.rankingExcluded && !this.adminUnlocked) {
-      this.state.rankedAdmissions = Math.min(HUMANITY, this.state.rankedAdmissions + p.value);
+      this.state.rankedAdmissions += p.value;
     }
     if (this.state.tutorialStep === 'admit') this.setTutorialStep('upgrade');
     const gate = this.portalLayout[clamp(p.portal, 0, this.portals - 1)];

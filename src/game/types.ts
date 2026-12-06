@@ -146,6 +146,7 @@ export interface GameState {
   humanityIn: number;
   runAdmitted: number;
   rankedAdmissions: number;
+  rankedScoreVersion: number;
   rankingExcluded: 'admin' | 'legacy' | null;
   spin: number;
   upgrades: Record<UpgradeId, number>;

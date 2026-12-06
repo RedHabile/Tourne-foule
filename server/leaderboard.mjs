@@ -5,7 +5,6 @@ import {
   LEADERBOARD_API, MAX_RANKED_SCORE, isLeaderboardMode, isNickname, isProfileToken, normalizeNickname,
 } from '../shared/leaderboard.mjs';
 
-const LIMIT = 50;
 const BODY_LIMIT = 2048;
 
 class RequestError extends Error {
@@ -81,7 +80,7 @@ export async function createLeaderboard(file) {
     ranked ??= [...records.entries()].sort(([, a], [, b]) => b.score - a.score || a.achieved - b.achieved || a.id.localeCompare(b.id));
     const index = key ? ranked.findIndex(([device]) => device === key) : -1;
     return {
-      entries: ranked.slice(0, LIMIT).map(([, record], i) => publicEntry(record, i + 1)),
+      entries: ranked.map(([, record], i) => publicEntry(record, i + 1)),
       total: ranked.length,
       own: index === -1 ? null : publicEntry(ranked[index][1], index + 1),
     };
