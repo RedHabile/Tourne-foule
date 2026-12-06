@@ -7,6 +7,13 @@ import { IconClose, IconRefresh } from './icons';
 
 const MODES: RunMode[] = ['express', 'classic', 'marathon'];
 const modeLabel = (mode: RunMode, en: boolean) => ({ express: en ? 'Express' : 'Express', classic: en ? 'Classic' : 'Classique', marathon: 'Marathon' })[mode];
+function formatRecordScore(score: number): string {
+  if (score >= 1_000_000_000) {
+    return `${(score / 1_000_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} Md`;
+  }
+  return fmtFull(score);
+}
+
 function formatTime(ms: number, en: boolean) {
   const total = Math.max(0, Math.floor(ms / 1000));
   const hours = Math.floor(total / 3600);
@@ -126,14 +133,14 @@ export function LeaderboardDialog({ leaderboard, accessToken, onClose }: { leade
                     <tr key={player.id} className={[`rr-rank-row-in ${player.rank <= 3 ? `rr-rank-row-rank-${player.rank}` : 'rr-rank-row-standard'}`, player.id === own?.id ? 'is-self' : ''].filter(Boolean).join(' ')} style={{ animationDelay: `${Math.min(index, 24) * 24}ms` }}>
                       <td><span className="rr-rank-index">{String(player.rank).padStart(2, '0')}</span></td>
                       <th scope="row"><strong>{player.name}</strong><small>{player.id === own?.id ? t('Toi', 'You') : modeLabel(player.mode, en)}</small></th>
-                      <td className="tabular">{isTime ? formatTime((player as TimedPlayer).timeMs, en) : fmtFull((player as RankedPlayer).score)}</td>
+                      <td className="tabular">{isTime ? formatTime((player as TimedPlayer).timeMs, en) : formatRecordScore((player as RankedPlayer).score)}</td>
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-          {own && <p className="rr-rank-local rr-rank-local-v2"><span>{t('Ton rang', 'Your rank')} <strong>#{own.rank}</strong></span><span>{t('Record du mode', 'Mode record')} <strong>{isTime ? formatTime((own as TimedPlayer).timeMs, en) : fmtFull((own as RankedPlayer).score)}</strong></span></p>}
+          {own && <p className="rr-rank-local rr-rank-local-v2"><span>{t('Ton rang', 'Your rank')} <strong>#{own.rank}</strong></span><span>{t('Record du mode', 'Mode record')} <strong>{isTime ? formatTime((own as TimedPlayer).timeMs, en) : formatRecordScore((own as RankedPlayer).score)}</strong></span></p>}
         </section>
 
         <form className="rr-rank-profile rr-rank-profile-v2" onSubmit={onSave}>
