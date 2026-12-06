@@ -737,3 +737,40 @@ input[type="range"] {
   .rr-rank-table-v2 th:last-child,.rr-rank-table-v2 td:last-child { width:96px; }
   .rr-rank-local-v2 { align-items:flex-start; flex-direction:column; gap:4px; }
 }
+
+
+/* Distinct, staggered leaderboard entrances: a restrained podium, then a calm list. */
+@keyframes rr-rank-arrive {
+  0% { opacity: 0; transform: translate3d(0, 13px, 0) scale(.985); }
+  72% { opacity: 1; transform: translate3d(0, -2px, 0) scale(1.004); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes rr-rank-gold {
+  0% { opacity: 0; transform: translate3d(0, 18px, 0) scale(.94); filter: brightness(1.2); }
+  62% { opacity: 1; transform: translate3d(0, -3px, 0) scale(1.025); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+@keyframes rr-rank-silver {
+  from { opacity: 0; transform: translate3d(-18px, 0, 0) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rr-rank-bronze {
+  from { opacity: 0; transform: translate3d(18px, 0, 0) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+.rr-rank-table-v2 tbody tr.rr-rank-row-in { animation: rr-rank-arrive 430ms cubic-bezier(.2,.8,.2,1) both; }
+.rr-rank-table-v2 tbody tr.rr-rank-row-rank-1 { animation-name: rr-rank-gold; animation-duration: 720ms; }
+.rr-rank-table-v2 tbody tr.rr-rank-row-rank-2 { animation-name: rr-rank-silver; animation-duration: 520ms; }
+.rr-rank-table-v2 tbody tr.rr-rank-row-rank-3 { animation-name: rr-rank-bronze; animation-duration: 560ms; }
+.rr-rank-table-v2 tbody tr.rr-rank-row-rank-1 .rr-rank-index {
+  box-shadow: 0 0 0 4px rgba(var(--rr-accent-rgb), .08), 0 5px 16px -8px rgba(var(--rr-accent-rgb), .6);
+}
+.rr-shop-tab.is-active { animation: rr-tab-settle 280ms cubic-bezier(.2,.8,.2,1); }
+@keyframes rr-tab-settle {
+  from { transform: translateY(3px); opacity: .7; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rr-rank-table-v2 tbody tr.rr-rank-row-in,
+  .rr-shop-tab.is-active { animation: none !important; }
+}
