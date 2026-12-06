@@ -133,15 +133,15 @@ function GameShell() {
       {started && (!wide || panelOpen) && <UpgradePanel game={game} compact={!wide} onOpenReopen={openReopen} onOpenLevels={openLevels} />}
       {game.active && !game.jam && !adminOpen && (game.viewport.bottomInset ?? 0) <= 100 && <TutorialPanel game={game} />}
       {game.jam && (
-        <div className="absolute left-1/2 -translate-x-1/2 top-[72px] z-[16] w-[min(94vw,430px)] rounded-xl border border-[rgba(var(--ink-rgb),0.4)] bg-[var(--paper)] shadow-[0_18px_40px_-20px_rgba(var(--ink-rgb),0.65)] px-4 py-3 pop-in">
+        <div className="rr-jam-panel absolute left-1/2 -translate-x-1/2 top-[72px] z-[16] w-[min(94vw,430px)] rounded-xl border border-[rgba(var(--ink-rgb),0.4)] bg-[var(--paper)] shadow-[0_18px_40px_-20px_rgba(var(--ink-rgb),0.65)] px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
-              <div className="font-serif-d font-bold text-[16px] leading-none">Panne : portique {game.portalLayout[game.jam.portal]?.name} bloqué</div>
+              <div className="flex items-center gap-2 font-serif-d font-bold text-[16px] leading-none"><span className="rr-jam-indicator inline-block w-2 h-2 rounded-full bg-[var(--rr-accent)]" aria-hidden="true" />Panne : portique {game.portalLayout[game.jam.portal]?.name} bloqué</div>
               <div className="text-[12px] opacity-75 mt-1">
                 Réparation automatique dans <strong className="tabular">{Math.ceil(game.jam.remaining)} s</strong>
               </div>
             </div>
-            <button type="button" className="btn-primary rounded-lg px-3 py-2 text-[13px] font-semibold shrink-0" onClick={() => game.repairJam()}>
+            <button type="button" className="rr-jam-repair-button btn-primary rounded-lg px-3 py-2 text-[13px] font-semibold shrink-0" onClick={() => game.repairJam()}>
               Réparer
             </button>
           </div>
