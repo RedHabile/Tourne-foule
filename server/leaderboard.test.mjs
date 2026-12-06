@@ -70,3 +70,28 @@ test('empty leaderboard, isolated device records, safe updates and persistence',
     await rm(temp, { recursive: true, force: true });
   }
 });
+
+test('leaderboard has no fixed 50-player display limit', async () => {
+  const temp = await mkdtemp(join(tmpdir(), 'tournifoule-unlimited-ranking-'));
+  const server = await listen(join(temp, 'records.json'));
+  const authorization = (token) => ({ Authorization: `Bearer ${token}` });
+  try {
+    for (let i = 0; i < 75; i++) {
+      const token = randomBytes(32).toString('hex');
+      const response = await fetch(`${server.url}/me`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...authorization(token) },
+        body: JSON.stringify({ name: `Player ${String(i + 1).padStart(2, '0')}`, score: i + 1, mode: 'classic' }),
+      });
+      assert.equal(response.status, 200);
+    }
+    const board = await (await fetch(server.url)).json();
+    assert.equal(board.total, 75);
+    assert.equal(board.entries.length, 75);
+    assert.equal(board.entries[0].score, 75);
+    assert.equal(board.entries[74].rank, 75);
+  } finally {
+    await server.close();
+    await rm(temp, { recursive: true, force: true });
+  }
+});
