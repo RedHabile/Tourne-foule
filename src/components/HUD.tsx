@@ -18,6 +18,12 @@ export function HUD({ game, onOpenReopen, onOpenLevels, onOpenRanking, panelVisi
   const settings = game.settings;
   const progress = clamp(Math.log10(1 + s.humanityIn) / Math.log10(1 + HUMANITY), 0, 1);
   const contract = game.contractDef;
+  const compactPeople = (value: number) => {
+    if (value >= 1_000_000_000) return `${(value / 1_000_000_000).toFixed(1).replace('.', ',')} Md`;
+    if (value >= 1_000_000) return `${(value / 1_000_000).toFixed(1).replace('.', ',')} M`;
+    if (value >= 10_000) return `${(value / 1_000).toFixed(1).replace('.', ',')} k`;
+    return value.toLocaleString('fr-FR');
+  };
   return (
     <header className="absolute top-0 left-0 right-0 h-16 z-10 flex items-center gap-2 sm:gap-3 md:gap-5 px-3 md:px-5 border-b border-[rgba(var(--ink-rgb),0.14)] bg-[rgba(var(--paper-rgb),0.88)] backdrop-blur-md">
       <button
@@ -50,12 +56,14 @@ export function HUD({ game, onOpenReopen, onOpenLevels, onOpenRanking, panelVisi
         </div>
       </div>
       <div className="flex-1 hidden sm:flex items-center justify-center gap-4 md:gap-6 min-w-0">
-        <div className="flex flex-col items-center leading-tight tabular min-w-0">
-          <div className="font-bold text-[16px] md:text-[24px] whitespace-nowrap">
-            {fmtFull(s.humanityIn)}
-            <span className="hidden lg:inline text-[11px] font-normal opacity-60 ml-2">entrées</span>
+        <div className="flex flex-col items-end leading-tight tabular min-w-0 flex-1 max-w-[min(48vw,560px)]">
+          <div className="w-full flex items-baseline justify-end gap-2 min-w-0 whitespace-nowrap">
+            <strong className="font-bold text-[16px] md:text-[24px] tracking-tight tabular-nums">
+              {compactPeople(s.humanityIn)}
+            </strong>
+            <span className="hidden lg:inline shrink-0 text-[11px] font-normal opacity-60">personnes</span>
           </div>
-          <div className="w-[120px] sm:w-[190px] md:w-[300px] h-[4px] bg-[rgba(var(--ink-rgb),0.15)] rounded mt-1 overflow-hidden">
+          <div className="w-full max-w-full h-[4px] bg-[rgba(var(--ink-rgb),0.15)] rounded mt-1 overflow-hidden">
             <div className="h-full bg-[var(--ink)] transition-[width] duration-300" style={{ width: `${(progress * 100).toFixed(1)}%` }} />
           </div>
           <button type="button" onClick={onOpenLevels} className="hidden sm:flex items-center gap-1 text-[10px] md:text-[11px] opacity-70 hover:opacity-100 mt-0.5 whitespace-nowrap cursor-pointer">
