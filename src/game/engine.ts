@@ -192,7 +192,7 @@ export class Game {
       Object.assign(s, src);
       const tracked = typeof src.rankedAdmissions === 'number' && Number.isFinite(src.rankedAdmissions);
       const currentScoreVersion = src.rankedScoreVersion === 2;
-      s.rankedAdmissions = tracked ? clamp(src.rankedAdmissions!, 0, HUMANITY) : 0;
+      s.rankedAdmissions = tracked ? Math.max(0, src.rankedAdmissions!) : 0;
       s.rankedScoreVersion = currentScoreVersion ? 2 : 1;
       s.rankingExcluded = src.rankingExcluded === 'admin'
         ? 'admin'
@@ -1500,7 +1500,7 @@ export class Game {
     this.state.humanityIn += p.value;
     this.state.runAdmitted += p.value;
     if (!this.state.rankingExcluded && !this.adminUnlocked) {
-      this.state.rankedAdmissions = Math.min(HUMANITY, this.state.rankedAdmissions + p.value);
+      this.state.rankedAdmissions += p.value;
     }
     if (this.state.tutorialStep === 'admit') this.setTutorialStep('upgrade');
     const gate = this.portalLayout[clamp(p.portal, 0, this.portals - 1)];
