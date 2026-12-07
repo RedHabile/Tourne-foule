@@ -58,13 +58,8 @@ Deno.serve(async (request: Request) => {
     try { body = JSON.parse(raw); } catch { return reply(400, { error: "invalid_json" }); }
     if (body.action === "admin_reset") {
       if (user.email.toLowerCase() !== ADMIN_EMAIL || !user.email_confirmed_at) return reply(403, { error: "admin_only" });
-      const response = await fetch(`${projectUrl}/rest/v1/rpc/tournifoule_admin_reset_for_user`, {
-        method: "POST",
-        headers: { apikey: request.headers.get("apikey") ?? "", Authorization: `Bearer ${auth.token}`, "Content-Type": "application/json" },
-        body: "{}",
-      });
-      if (!response.ok) return reply(500, { error: "reset_failed" });
-      return reply(200, { ok: true, reset_version: Number(await response.json()) });
+      const resetVersion = await rpc("tournifoule_admin_reset_for_user", {});
+      return reply(200, { ok: true, reset_version: Number(resetVersion) });
     }
     if (body.action === "delete") {
       if (!(await rateLimit(user.id))) return reply(429, { error: "slow_down" });

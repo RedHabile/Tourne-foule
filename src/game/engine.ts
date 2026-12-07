@@ -203,7 +203,10 @@ export class Game {
       const ranks = Array.isArray(src.portalRanks) ? src.portalRanks : [];
       s.portalRanks = PORTAL_NAMES.map((_, index) => portalRank(ranks[index]));
       s.stats = { ...defaultState().stats, ...(src.stats ?? {}) };
-      s.perks = { ...(src.perks ?? {}) };
+      s.perks = Object.fromEntries(PERKS.map((perk) => [
+        perk.id,
+        clamp(Math.floor(Number(src.perks?.[perk.id]) || 0), 0, perk.max),
+      ]));
       if (!BLADES[s.blade]) s.blade = 'straight';
     }
     if (saved?.settings) Object.assign(st, saved.settings);
@@ -373,7 +376,7 @@ export class Game {
     return this.state.started && !this.paused && !this.admin.paused && this.uiDialog === null;
   }
   get stageMul() {
-    return Math.min(250, STAGE_MULT ** this.stageIdx);
+    return Math.min(250, STAGE_MULT ** this.stageIdx * (1 + 0.01 * this.perk('prestige')));
   }
   get level() {
     return this.stageIdx + 1;
@@ -403,13 +406,13 @@ export class Game {
     return next ? Math.max(0, next.min - this.state.humanityIn) : 0;
   }
   get handEff() {
-    return (1 + 0.12 * this.u.gears) * (1 + 0.25 * this.perk('hand')) * this.bladeDef.handMul;
+    return (1 + 0.12 * this.u.gears) * (1 + 0.07 * this.perk('hand')) * this.bladeDef.handMul;
   }
   get coastTau() {
-    return 2.2 * (1 + 0.15 * this.u.gears) * (1 + 0.3 * this.perk('coast'));
+    return 2.2 * (1 + 0.15 * this.u.gears) * (1 + 0.08 * this.perk('coast'));
   }
   get handCap() {
-    return 16 * (1 + 0.06 * this.u.gears) * (1 + 0.1 * this.perk('hand')) * (this.contractDef?.handCapMul ?? 1);
+    return 16 * (1 + 0.06 * this.u.gears) * (1 + 0.04 * this.perk('hand')) * (this.contractDef?.handCapMul ?? 1);
   }
   get flingSpeed() {
     return FLING_SPEED * this.bladeDef.flingMul * (this.contractDef?.flingMul ?? 1) * this.boost.fling;
@@ -419,20 +422,20 @@ export class Game {
   }
   get omegaAuto() {
     if (this.u.auto <= 0 || this.jam) return 0;
-    const a = motorSpeed(this.u.auto) * (1 + 0.2 * this.perk('motor')) * this.boost.speed;
+    const a = motorSpeed(this.u.auto) * (1 + 0.06 * this.perk('motor')) * this.boost.speed;
     return Math.min(a, 0.85 * this.flingOmega);
   }
   get arrivalRate() {
-    return 0.8 * 1.3 ** this.u.promotion * 1.25 ** this.perk('marketing') * (this.contractDef?.rateMul ?? 1) * this.stageMul * this.admin.rateMul * this.mode.visitors;
+    return 0.8 * 1.3 ** this.u.promotion * 1.06 ** this.perk('marketing') * (this.contractDef?.rateMul ?? 1) * this.stageMul * this.admin.rateMul * this.mode.visitors;
   }
   get fee() {
-    return 1.3 ** this.u.fees * 1.25 ** this.perk('ticket') * (this.contractDef?.feeMul ?? 1) * this.bladeDef.feeMul * this.stageMul * this.admin.feeMul * this.mode.income;
+    return 1.3 ** this.u.fees * 1.06 ** this.perk('ticket') * (this.contractDef?.feeMul ?? 1) * this.bladeDef.feeMul * this.stageMul * this.admin.feeMul * this.mode.income;
   }
   get personValue() {
     return this.arrivalRate / Math.min(this.arrivalRate, CAP_VISIBLE);
   }
   get groupChance() {
-    return this.u.groups > 0 ? Math.min(0.8, 0.15 * this.u.groups * (this.contractDef?.groupMul ?? 1)) : 0;
+    return Math.min(0.8, (this.u.groups > 0 ? 0.15 * this.u.groups * (this.contractDef?.groupMul ?? 1) : 0) + 0.015 * this.perk('groups'));
   }
   get groupMax() {
     return 1 + this.u.groups;
@@ -451,7 +454,7 @@ export class Game {
     return Math.ceil(REOPEN_MIN * this.mode.reopen);
   }
   get reopenEnergy() {
-    return this.canReopen ? Math.floor((3.1 * Math.sqrt(this.state.runAdmitted / 200) + Math.log10(this.state.runAdmitted / this.reopenMinimum + 1)) * this.mode.energy) : 0;
+    return this.canReopen ? Math.floor((3.1 * Math.sqrt(this.state.runAdmitted / 200) + Math.log10(this.state.runAdmitted / this.reopenMinimum + 1)) * this.mode.energy) + this.perk('reserve') : 0;
   }
   get boostActive() {
     return this.boost.t > 0;
@@ -872,7 +875,7 @@ export class Game {
       this.burst(0, this.portalY(this.jam.portal), this.doorH + 1, 'spark', 10);
       // Higher maintenance levels make failures increasingly rare.
       const intervalBonus = [1, 1.33, 1.8, 2.5, 4, 10, 0][maintenance] ?? 10;
-      this.nextJam = rand(45, 80) * intervalBonus;
+      this.nextJam = rand(45, 80) * intervalBonus * (1 + 0.08 * this.perk('repair'));
       this.notify();
     }
   }

@@ -231,13 +231,17 @@ export interface PerkDef {
 }
 
 export const PERKS: PerkDef[] = [
-  { id: 'hand', name: 'Main de fer', desc: 'Efficacité du geste +25 % par rang', base: 8, growth: 2.1, max: 10 },
-  { id: 'coast', name: 'Roulement huilé', desc: 'Le volant tourne 30 % plus longtemps', base: 10, growth: 2.1, max: 5 },
-  { id: 'marketing', name: 'Marketing', desc: 'Flux de visiteurs +25 % par rang', base: 8, growth: 2.1, max: 10 },
-  { id: 'ticket', name: 'Billetterie', desc: 'Droits d’entrée +25 % par rang', base: 8, growth: 2.1, max: 10 },
-  { id: 'motor', name: 'Moteur', desc: 'Entraînement automatique +20 % par rang', base: 12, growth: 2.1, max: 5 },
-  { id: 'mason', name: 'Maçonnerie', desc: 'Commencer avec une porte plus grande', base: 24, growth: 2.8, max: 3 },
-  { id: 'architect', name: 'Architecte', desc: 'Commencer chaque série avec un portique supplémentaire', base: 45, growth: 14, max: 2 },
+  { id: 'hand', name: 'Main de fer', desc: 'Efficacité du geste +7 % par rang', base: 8, growth: 2.2, max: 8 },
+  { id: 'coast', name: 'Roulement huilé', desc: 'Le volant tourne 8 % plus longtemps par rang', base: 10, growth: 2.2, max: 6 },
+  { id: 'marketing', name: 'Marketing', desc: 'Flux de visiteurs +6 % par rang', base: 8, growth: 2.25, max: 8 },
+  { id: 'ticket', name: 'Billetterie', desc: 'Droits d’entrée +6 % par rang', base: 8, growth: 2.25, max: 8 },
+  { id: 'motor', name: 'Moteur', desc: 'Vitesse automatique +6 % par rang', base: 12, growth: 2.3, max: 6 },
+  { id: 'mason', name: 'Maçonnerie', desc: 'Commencer avec une porte un peu plus grande', base: 24, growth: 3, max: 2 },
+  { id: 'architect', name: 'Architecte', desc: 'Commencer chaque série avec un portique supplémentaire', base: 45, growth: 14, max: 1 },
+  { id: 'reserve', name: 'Réserve d’énergie', desc: '+1 énergie de rotation à chaque réouverture par rang', base: 18, growth: 2.25, max: 8 },
+  { id: 'groups', name: 'Accueil des groupes', desc: '+1,5 point de probabilité de groupes par rang', base: 16, growth: 2.35, max: 8 },
+  { id: 'repair', name: 'Maintenance préventive', desc: 'Les pannes arrivent 8 % moins souvent par rang', base: 22, growth: 2.4, max: 8 },
+  { id: 'prestige', name: 'Réputation', desc: '+1 % au multiplicateur économique des niveaux par rang', base: 35, growth: 2.5, max: 8 },
 ];
 
 export interface ContractDef {
@@ -312,7 +316,7 @@ export interface StageDef {
   H: number;
 }
 
-/** Les 14 premiers échelons racontent l'expansion, puis la progression continue sur des centaines de niveaux. */
+/** Les 14 premiers échelons racontent l'expansion, puis la progression continue sur 1 000 niveaux. */
 export const STAGES: StageDef[] = [
   { name: 'Boutique de quartier', min: 0, W: 8, D: 6, H: 6.5 },
   { name: 'Épicerie de l’angle', min: 600, W: 9, D: 6.5, H: 8 },
@@ -332,7 +336,7 @@ export const STAGES: StageDef[] = [
 // Après le dernier palier scénarisé, la boutique continue de grandir sur 500 niveaux.
 // Les seuils restent réguliers pour que la progression ne devienne pas impossible.
 const LAST_STAGE = STAGES[STAGES.length - 1];
-for (let level = STAGES.length; level < 500; level++) {
+for (let level = STAGES.length; level < 1000; level++) {
   const extra = level - 13;
   STAGES.push({
     name: extra % 10 === 0 ? `Mégastructure ${Math.floor(extra / 10)}` : `Expansion ${extra}`,

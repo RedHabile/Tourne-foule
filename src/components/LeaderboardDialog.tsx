@@ -62,7 +62,7 @@ export function LeaderboardDialog({ leaderboard, accessToken, onClose }: { leade
       finally { fetching = false; }
     }
     void load();
-    const interval = window.setInterval(load, 12000);
+    const interval = window.setInterval(load, 5000);
     return () => { active = false; window.clearInterval(interval); };
   }, [accessToken, refresh, revision]);
 
