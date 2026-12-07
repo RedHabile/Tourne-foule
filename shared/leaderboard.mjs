@@ -1,7 +1,7 @@
 export const LEADERBOARD_API = '/api/classement';
 export const MAX_NICKNAME_LENGTH = 20;
-// Stay within JavaScript's exact integer range while allowing long/high-multiplier runs.
-// The game has no gameplay score ceiling; Number is used for simulation and scores are stored as decimal strings.\nexport const MAX_RANKED_SCORE = Number.MAX_VALUE;
+// No artificial gameplay score ceiling; decimal strings preserve records in storage.
+export const MAX_RANKED_SCORE = Number.MAX_VALUE;
 
 const NICKNAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} .-]{0,18}[\p{L}\p{N}.-]$/u;
 const PROFILE_TOKEN_PATTERN = /^[a-f0-9]{64}$/i;
