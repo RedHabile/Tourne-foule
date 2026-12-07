@@ -34,27 +34,27 @@ test('empty leaderboard, isolated device records, safe updates and persistence',
   try {
     assert.deepEqual(await view(), { entries: [], total: 0, own: null });
     assert.equal((await publish('not-a-key', 'Tester', 5)).status, 401);
-    assert.equal((await publish(keys[0], 'Tester', 0)).status, 400);
-    assert.equal((await publish(keys[0], '<unsafe>', 3)).status, 400);
-    assert.equal((await publish(keys[0], 'Tester', Number.MAX_SAFE_INTEGER + 1)).status, 400);
+    assert.equal((await publish(keys[0], 'Tester', '0')).status, 400);
+    assert.equal((await publish(keys[0], '<unsafe>', '3')).status, 400);
+    assert.equal((await publish(keys[0], 'Tester', '9'.repeat(310))).status, 400);
     const highScoreKey = randomBytes(32).toString('hex');
-    assert.equal((await publish(highScoreKey, 'LongRun', 8_200_000_001, 'marathon')).status, 200);
+    assert.equal((await publish(highScoreKey, 'LongRun', '8200000001', 'marathon')).status, 200);
     assert.equal((await fetch(`${server.url}/me`, { method: 'DELETE', headers: authorization(highScoreKey) })).status, 200);
-    assert.equal((await publish(keys[0], 'Tester', 1, 'unknown')).status, 400);
+    assert.equal((await publish(keys[0], 'Tester', '1', 'unknown')).status, 400);
     assert.equal((await view()).total, 0);
 
-    const [one, two] = await Promise.all([publish(keys[0], 'Lucie', 35), publish(keys[1], 'Camille', 152, 'express')]);
+    const [one, two] = await Promise.all([publish(keys[0], 'Lucie', '35'), publish(keys[1], 'Camille', '152', 'express')]);
     assert.equal(one.status, 200);
     assert.equal(two.status, 200);
     const original = await view(keys[0]);
     assert.equal(original.own.rank, 2);
-    assert.deepEqual(original.entries.map(({ name, score }) => [name, score]), [['Camille', 152], ['Lucie', 35]]);
+    assert.deepEqual(original.entries.map(({ name, score }) => [name, score]), [['Camille', '152'], ['Lucie', '35']]);
     assert(!JSON.stringify(original).includes(keys[0]));
 
-    assert.equal((await publish(keys[0], 'Lucie D.', 12)).status, 200);
+    assert.equal((await publish(keys[0], 'Lucie D.', '12')).status, 200);
     const after = await view(keys[0]);
     assert.equal(after.total, 2);
-    assert.equal(after.own.score, 35);
+    assert.equal(after.own.score, '35');
     assert.equal(after.own.id, original.own.id);
     assert.equal(after.own.name, 'Lucie D.');
 
@@ -81,14 +81,14 @@ test('leaderboard has no fixed 50-player display limit', async () => {
       const response = await fetch(`${server.url}/me`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json', ...authorization(token) },
-        body: JSON.stringify({ name: `Player ${String(i + 1).padStart(2, '0')}`, score: i + 1, mode: 'classic' }),
+        body: JSON.stringify({ name: `Player ${String(i + 1).padStart(2, '0')}`, score: String(i + 1), mode: 'classic' }),
       });
       assert.equal(response.status, 200);
     }
     const board = await (await fetch(server.url)).json();
     assert.equal(board.total, 75);
     assert.equal(board.entries.length, 75);
-    assert.equal(board.entries[0].score, 75);
+    assert.equal(board.entries[0].score, '75');
     assert.equal(board.entries[74].rank, 75);
   } finally {
     await server.close();
