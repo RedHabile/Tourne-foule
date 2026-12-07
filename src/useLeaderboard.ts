@@ -29,7 +29,7 @@ function readProfile(): Profile {
   try {
     const data = JSON.parse(localStorage.getItem(PROFILE_KEY) ?? localStorage.getItem('tournifoule-leaderboard-profile-v1') ?? '{}');
     const name = normalizeNickname(data?.name);
-    return { name: isNickname(name) ? name : '', token: '', score: Number.isSafeInteger(data?.score) ? Math.max(0, Math.min(MAX_RANKED_SCORE, data.score)) : 0, mode: MODES.includes(data?.mode) ? data.mode : 'classic', remove: false };
+    return { name: isNickname(name) ? name : '', token: '', score: Number.isFinite(data?.score) && Number.isInteger(data.score) ? Math.max(0, Math.min(MAX_RANKED_SCORE, data.score)) : 0, mode: MODES.includes(data?.mode) ? data.mode : 'classic', remove: false };
   } catch { return { name: '', token: '', score: 0, mode: 'classic', remove: false }; }
 }
 const emptyRecord = (): Record<RunMode, LocalRecord> => ({
@@ -66,11 +66,13 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
     if (game.state.rankingExcluded) return;
     const mode = game.mode.id;
     const score = game.rankedScore;
-    if (Number.isSafeInteger(score) && score > records.current[mode].score) records.current[mode].score = score;
-    if (game.state.ended && game.state.stats.playTime > 0) {
-      const timeMs = Math.max(1000, Math.round(game.state.stats.playTime * 1000));
-      const previous = records.current[mode].timeMs;
-      if (previous === null || timeMs < previous) records.current[mode].timeMs = timeMs;
+    const record = records.current[mode];
+    if (Number.isFinite(score) && Number.isInteger(score) && score >= record.score) {
+      record.score = score;
+      // The time belongs to the exact run that produced this best score.
+      if (game.state.ended && game.state.stats.playTime > 0) {
+        record.timeMs = Math.max(1000, Math.round(game.state.stats.playTime * 1000));
+      }
     }
   }, [game]);
 
@@ -91,7 +93,7 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
       for (const item of pending) {
         const response = await fetch(SUPABASE_FUNCTION_URL, {
           method: 'POST', headers: requestHeaders(accessToken, true),
-          body: JSON.stringify({ action: 'submit', name: p.name, mode: item.mode, score: item.record.score, finished: item.record.timeMs !== null, timeMs: item.record.timeMs }),
+          body: JSON.stringify({ action: 'submit', name: p.name, mode: item.mode, score: BigInt(item.record.score).toString(), finished: item.record.timeMs !== null, timeMs: item.record.timeMs }),
           signal: AbortSignal.timeout(9000), keepalive: true,
         });
         if (!response.ok) throw new Error('Could not send score');
