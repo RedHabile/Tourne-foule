@@ -1,7 +1,6 @@
 import { MAX_PORTALS, PORTAL_BUILD_LEVELS, PORTAL_NAMES } from './portals';
-import { MAX_RANKED_SCORE } from '../../shared/leaderboard.mjs';
-
-// Keep the run open beyond the old global-humanity ceiling.\nexport const HUMANITY = Number.MAX_VALUE;
+// No artificial population ceiling: the game keeps running instead of ending at a fixed humanity total.
+export const HUMANITY = Number.MAX_VALUE;
 // Keep these keys stable so the rename does not reset existing saves.
 export const SAVE_KEY = 'round-and-round-inc-save-v1';
 export const ADMIN_KEY = 'round-and-round-inc-admin-v1';
