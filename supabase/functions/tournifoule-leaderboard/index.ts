@@ -6,7 +6,6 @@ const corsHeaders = {
 };
 const MODES = new Set(["express", "classic", "marathon"]);
 const ADMIN_EMAIL = "ethan.ventre2411@gmail.com";
-const MAX_SCORE = Number.MAX_SAFE_INTEGER;
 function reply(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" } });
 }
@@ -78,8 +77,9 @@ Deno.serve(async (request: Request) => {
     const score = body.score;
     const timeMs = body.finished === true ? body.timeMs : null;
     if (name.length < 2 || !/^[\p{L}\p{N}][\p{L}\p{N} .-]{0,18}[\p{L}\p{N}.-]$/u.test(name) ||
-      typeof mode !== "string" || !MODES.has(mode) || !Number.isSafeInteger(score) || Number(score) < 1 ||
-      Number(score) > MAX_SCORE || (timeMs !== null && (!Number.isSafeInteger(timeMs) || Number(timeMs) < 1000 || Number(timeMs) > 86400000))) {
+      typeof mode !== "string" || !MODES.has(mode) || typeof score !== "string" ||
+      !/^\\d{1,309}$/.test(score) || BigInt(score) < 1n ||
+      (timeMs !== null && (!Number.isSafeInteger(timeMs) || Number(timeMs) < 1000))) {
       return reply(400, { error: "invalid_record" });
     }
     if (!(await rateLimit(user.id))) return reply(429, { error: "slow_down" });
