@@ -599,7 +599,12 @@ export class Game {
       /* storage unavailable */
     }
   }
-  returnToMenu() {
+  returnToMenu(recordRun = true) {
+    // Capture the active run before clearing its state, so its score and duration stay paired.
+    if (recordRun && this.state.started && !this.state.ended && !this.state.rankingExcluded) {
+      this.state.ended = true;
+      this.notify();
+    }
     const perks = { ...this.state.perks };
     this.state = { ...defaultState(), perks };
     this.settings = { ...this.settings, adminUnlocked: false };
