@@ -2,7 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import {
-  LEADERBOARD_API, MAX_RANKED_SCORE, isLeaderboardMode, isNickname, isProfileToken, normalizeNickname,
+  LEADERBOARD_API, isLeaderboardMode, isNickname, isProfileToken, normalizeNickname,
 } from '../shared/leaderboard.mjs';
 
 const BODY_LIMIT = 2048;
@@ -77,7 +77,11 @@ export async function createLeaderboard(file) {
   }
 
   function board(key) {
-    ranked ??= [...records.entries()].sort(([, a], [, b]) => b.score - a.score || a.achieved - b.achieved || a.id.localeCompare(b.id));
+    ranked ??= [...records.entries()].sort(([, a], [, b]) => {
+      const left = BigInt(a.score);
+      const right = BigInt(b.score);
+      return left === right ? a.achieved - b.achieved || a.id.localeCompare(b.id) : left > right ? -1 : 1;
+    });
     const index = key ? ranked.findIndex(([device]) => device === key) : -1;
     return {
       entries: ranked.map(([, record], i) => publicEntry(record, i + 1)),
@@ -120,14 +124,14 @@ export async function createLeaderboard(file) {
       const name = normalizeNickname(body?.name);
       const score = body?.score;
       const mode = body?.mode;
-      if (!isNickname(name) || !Number.isSafeInteger(score) || score < 1 || score > MAX_RANKED_SCORE || !isLeaderboardMode(mode)) {
+      if (!isNickname(name) || typeof score !== 'string' || !/^\\d{1,309}$/.test(score) || BigInt(score) < 1n || !isLeaderboardMode(mode)) {
         return json(res, 400, { error: 'invalid_player_or_score' });
       }
 
       await mutate(next => {
         const previous = next.get(key);
-        if (previous && previous.score >= score && previous.name === name) return false;
-        next.set(key, previous && previous.score >= score
+        if (previous && BigInt(previous.score) >= BigInt(score) && previous.name === name) return false;
+        next.set(key, previous && BigInt(previous.score) >= BigInt(score)
           ? { ...previous, name }
           : { id: previous?.id ?? randomUUID(), name, score, mode, achieved: Date.now() });
         return true;
