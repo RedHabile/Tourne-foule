@@ -15,7 +15,7 @@ export type RankingBoard = {
   times: Record<RunMode, BoardSection<TimedPlayer>>;
 };
 type Profile = { name: string; token: string; score: number; mode: RunMode; remove: boolean };
-type LocalRecord = { score: number; timeMs: number | null };
+type LocalRecord = { score: number; timeMs: number | null; finished: boolean };
 type SyncStatus = 'idle' | 'sending' | 'sent' | 'failed';
 const MODES: RunMode[] = ['express', 'classic', 'marathon'];
 
@@ -33,7 +33,7 @@ function readProfile(): Profile {
   } catch { return { name: '', token: '', score: 0, mode: 'classic', remove: false }; }
 }
 const emptyRecord = (): Record<RunMode, LocalRecord> => ({
-  express: { score: 0, timeMs: null }, classic: { score: 0, timeMs: null }, marathon: { score: 0, timeMs: null },
+  express: { score: 0, timeMs: null, finished: false }, classic: { score: 0, timeMs: null, finished: false }, marathon: { score: 0, timeMs: null, finished: false },
 });
 export async function readLeaderboard(accessToken: string | null): Promise<RankingBoard> {
   const response = await fetch(SUPABASE_FUNCTION_URL, { cache: 'no-store', signal: AbortSignal.timeout(9000), headers: requestHeaders(accessToken ?? '') });
@@ -50,6 +50,8 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
   const [profilePersistent, setProfilePersistent] = useState(true);
   const [status, setStatus] = useState<SyncStatus>('idle');
   const [revision, setRevision] = useState(0);
+  const [liveTime, setLiveTime] = useState<{ mode: RunMode; timeMs: number } | null>(null);
+  const liveSecond = useRef(-1);
   const current = useRef(profile);
   const records = useRef(emptyRecord());
   const sent = useRef(new Set<string>());
@@ -63,16 +65,36 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
   }, []);
 
   const observe = useCallback(() => {
-    if (game.state.rankingExcluded) return;
+    if (game.state.rankingExcluded) {
+      setLiveTime(null);
+      liveSecond.current = -1;
+      return;
+    }
     const mode = game.mode.id;
     const score = game.rankedScore;
     const record = records.current[mode];
-    if (Number.isFinite(score) && Number.isInteger(score) && score >= record.score) {
-      record.score = score;
-      // The time belongs to the exact run that produced this best score.
-      if (game.state.ended && game.state.stats.playTime > 0) {
+    const validScore = Number.isFinite(score) && Number.isInteger(score) && score > 0;
+    const isNewBest = validScore && score > record.score;
+    const isRepairingMissingTime = validScore && score === record.score && record.timeMs === null;
+    if (isNewBest || isRepairingMissingTime || (validScore && score === record.score && !record.finished)) {
+      if (isNewBest) record.score = score;
+      // Show the elapsed time live, but submit it only after this exact run ends.
+      if (game.state.started && game.state.stats.playTime > 0) {
         record.timeMs = Math.max(1000, Math.round(game.state.stats.playTime * 1000));
+        record.finished = game.state.ended;
+        const second = Math.floor(record.timeMs / 1000);
+        if (!game.state.ended && second !== liveSecond.current) {
+          liveSecond.current = second;
+          setLiveTime({ mode, timeMs: record.timeMs });
+        }
+        if (game.state.ended) {
+          setLiveTime(null);
+          liveSecond.current = -1;
+        }
       }
+    } else if (!game.state.started || game.state.ended) {
+      setLiveTime(null);
+      liveSecond.current = -1;
     }
   }, [game]);
 
@@ -82,7 +104,7 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
     if (!accessToken || !p.name || inFlight.current) return;
     const pending = MODES.map((mode) => {
       const record = records.current[mode];
-      if (record.score < 1) return null;
+      if (record.score < 1 || !record.finished || record.timeMs === null) return null;
       const signature = JSON.stringify([mode, p.name, record.score, record.timeMs]);
       return sent.current.has(signature) ? null : { mode, record, signature };
     }).filter((item): item is { mode: RunMode; record: LocalRecord; signature: string } => item !== null);
@@ -93,7 +115,7 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
       for (const item of pending) {
         const response = await fetch(SUPABASE_FUNCTION_URL, {
           method: 'POST', headers: requestHeaders(accessToken, true),
-          body: JSON.stringify({ action: 'submit', name: p.name, mode: item.mode, score: BigInt(item.record.score).toString(), finished: item.record.timeMs !== null, timeMs: item.record.timeMs }),
+          body: JSON.stringify({ action: 'submit', name: p.name, mode: item.mode, score: BigInt(item.record.score).toString(), finished: true, timeMs: item.record.timeMs }),
           signal: AbortSignal.timeout(9000), keepalive: true,
         });
         if (!response.ok) throw new Error('Could not send score');
@@ -175,6 +197,6 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
     return true;
   }, [accessToken, store]);
 
-  return { profile, profilePersistent, saveName, status, sync, revision, adminReset };
+  return { profile, profilePersistent, saveName, status, sync, revision, adminReset, liveTime };
 }
 export type Leaderboard = ReturnType<typeof useLeaderboard>;
