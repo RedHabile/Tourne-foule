@@ -132,7 +132,7 @@ export function useLeaderboard(game: Game, accessToken: string | null) {
         if (!Number.isSafeInteger(version)) return;
         const previous = Number(localStorage.getItem(CONTROL_KEY));
         if ((Number.isSafeInteger(previous) && previous > 0 && version !== previous) || (!Number.isSafeInteger(previous) && version > 1 && game.state.started)) {
-          game.returnToMenu();
+          game.returnToMenu(false);
           records.current = emptyRecord();
           sent.current.clear();
           store({ ...current.current, score: 0, mode: 'classic' });
