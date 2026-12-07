@@ -7,11 +7,16 @@ import { IconClose, IconRefresh } from './icons';
 
 const MODES: RunMode[] = ['express', 'classic', 'marathon'];
 const modeLabel = (mode: RunMode, en: boolean) => ({ express: en ? 'Express' : 'Express', classic: en ? 'Classic' : 'Classique', marathon: 'Marathon' })[mode];
-function formatRecordScore(score: number): string {
-  if (score >= 1_000_000_000) {
-    return `${(score / 1_000_000_000).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} Md`;
+function formatRecordScore(value: string | number): string {
+  let score: bigint;
+  try { score = BigInt(value); } catch { return '0'; }
+  if (score >= 1_000_000_000n) {
+    const whole = score / 1_000_000_000n;
+    const hundredths = (score % 1_000_000_000n) * 100n / 1_000_000_000n;
+    const fraction = hundredths === 0n ? '' : `,${hundredths.toString().padStart(2, '0').replace(/0+$/, '')}`;
+    return `${whole.toLocaleString('fr-FR')}${fraction} Md`;
   }
-  return fmtFull(score);
+  return score.toLocaleString('fr-FR');
 }
 
 function formatTime(ms: number, en: boolean) {
@@ -116,7 +121,7 @@ export function LeaderboardDialog({ leaderboard, accessToken, onClose }: { leade
               <span>🏆</span>{t('Meilleurs scores', 'Highest scores')}
             </button>
             <button type="button" role="tab" aria-selected={isTime} className={isTime ? 'active' : ''} onClick={() => setKind('times')}>
-              <span>⏱</span>{t('Temps les plus rapides', 'Fastest times')}
+              <span>⏱</span>{t('Temps de la partie record', 'Record run time')}
             </button>
           </div>
 
