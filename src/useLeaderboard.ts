@@ -7,7 +7,7 @@ import type { RunMode } from './game/runModes';
 const PROFILE_KEY = 'tournifoule-leaderboard-profile-v2';
 const CONTROL_KEY = 'tournifoule-control-version-v1';
 const CONTROL_URL = 'https://wljkszykftuxujctxbmr.supabase.co/rest/v1/tournifoule_control?id=eq.1&select=reset_version';
-export type RankedPlayer = { name: string; id: string; mode: RunMode; rank: number; score: number };
+export type RankedPlayer = { name: string; id: string; mode: RunMode; rank: number; score: string };
 export type TimedPlayer = { name: string; id: string; mode: RunMode; rank: number; timeMs: number };
 export type BoardSection<T> = { entries: T[]; own: T | null; total: number };
 export type RankingBoard = {
