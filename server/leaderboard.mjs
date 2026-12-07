@@ -124,7 +124,7 @@ export async function createLeaderboard(file) {
       const name = normalizeNickname(body?.name);
       const score = body?.score;
       const mode = body?.mode;
-      if (!isNickname(name) || typeof score !== 'string' || !/^\\d{1,309}$/.test(score) || BigInt(score) < 1n || !isLeaderboardMode(mode)) {
+      if (!isNickname(name) || typeof score !== 'string' || !/^\d{1,309}$/.test(score) || BigInt(score) < 1n || !isLeaderboardMode(mode)) {
         return json(res, 400, { error: 'invalid_player_or_score' });
       }
 
