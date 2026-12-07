@@ -78,7 +78,7 @@ Deno.serve(async (request: Request) => {
     const timeMs = body.finished === true ? body.timeMs : null;
     if (name.length < 2 || !/^[\p{L}\p{N}][\p{L}\p{N} .-]{0,18}[\p{L}\p{N}.-]$/u.test(name) ||
       typeof mode !== "string" || !MODES.has(mode) || typeof score !== "string" ||
-      !/^\\d{1,309}$/.test(score) || BigInt(score) < 1n ||
+      !/^\d{1,309}$/.test(score) || BigInt(score) < 1n ||
       (timeMs !== null && (!Number.isSafeInteger(timeMs) || Number(timeMs) < 1000))) {
       return reply(400, { error: "invalid_record" });
     }
