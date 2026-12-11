@@ -264,8 +264,12 @@ export class Game {
   }
 
   get rankedScore() {
-    // The online score is the number of people admitted during this run only.
-    return this.state.rankedAdmissions;
+    // A visible crowd figure can represent a fractional number of people when
+    // visitor flow exceeds the rendering cap. The leaderboard stores people,
+    // so submit the whole admitted-person count instead of rejecting the run.
+    return Number.isFinite(this.state.rankedAdmissions)
+      ? Math.max(0, Math.floor(this.state.rankedAdmissions))
+      : 0;
   }
 
   private excludeAdminRun() {
